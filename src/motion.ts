@@ -1,3 +1,4 @@
+import { elevation, portHit, progress } from './port.ts'
 import { C, clamp, piers, obstacles, type Point } from './config.ts'
 import { drives, chassis } from './config.ts'
 import { performanceOf, slot } from './inventory.ts'
@@ -5,7 +6,12 @@ import { measure, slab } from './course.ts'
 import { resistance, gait, wheelStep } from './runningGear.ts'
 import type { Game } from './state.ts'
 
-export function height(x: number, z: number, training = false) {
+export function height(
+  x: number,
+  z: number,
+  training: boolean | 'port' = false,
+) {
+  if (training === 'port') return elevation(x, z)
   const curve = (v: number) =>
     Math.abs(v) < 1 ? 0.5 + 0.5 * Math.cos(v * Math.PI) : 0
   return (
@@ -13,7 +19,11 @@ export function height(x: number, z: number, training = false) {
     3 * curve((z - 178) / 32) * curve(Math.max(0, Math.abs(x + 40) - 10) / 23)
   )
 }
-export function contact(p: Point, yaw: number, training = false) {
+export function contact(
+  p: Point,
+  yaw: number,
+  training: boolean | 'port' = false,
+) {
   const c = Math.cos(yaw),
     s = Math.sin(yaw),
     a = C.gauge / 2,
@@ -158,10 +168,12 @@ export function drive(g: Game, keys: Set<string>, dt: number) {
     wheel = g.kind === 'wheel',
     leg = g.kind === 'leg'
   const perf = performanceOf(g.kind, slot(g)?.kind)
-  const scale = resistance(g, dt, perf.rough) * (g.repair > 0 ? 0.5 : 1),
+  const scale =
+      resistance(g, dt, perf.rough, perf.water) * (g.repair > 0 ? 0.5 : 1),
     max = perf.speed * scale,
     min = -spec.reverse * scale
-  const hitAt = (yaw: number) => penetration(g.p, yaw, g.enemy, spec.width)
+  const hitAt = (yaw: number) =>
+    g.port.active ? portHit(g, g.p) : penetration(g.p, yaw, g.enemy, spec.width)
   const opposite = g.speed * throttle < 0
   const rate = brake
     ? perf.brake
@@ -235,7 +247,8 @@ export function drive(g: Game, keys: Set<string>, dt: number) {
   g.turnRate = (g.yaw - old) / dt
   if (wheel) wheelStep(g, dt)
   if (leg) gait(g, dt)
-  if (!g.training) measure(g, { x, z }, dt)
+  if (g.port.active) progress(g, { x, z }, dt)
+  else if (!g.training) measure(g, { x, z }, dt)
   g.left += (g.actual + (g.turnRate * C.gauge) / 2) * dt
   g.right += (g.actual - (g.turnRate * C.gauge) / 2) * dt
   const pitch = C.tilt * clamp((g.actual - prev) / dt / C.brake, -1, 1)

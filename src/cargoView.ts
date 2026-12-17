@@ -26,12 +26,27 @@ export function fittings(ship: ReturnType<typeof fortress>) {
     part(brake, white, 1.13 * i, 0.2, 2.1, 0.57, 3.4, 1.48).rotation.x = 0.32
     part(brake, -0xff7346, 1.13 * i, -0.68, 2.62, 0.59, 0.48, 0.26)
   }
-  const models = { boost, damper, brake }
+  const float = group(ship.deck)
+  float.position.copy(boost.position)
+  part(float, metal, 0, 0, 1, 6, 2, 2)
+  const wings = [-1, 1].map((s) => {
+    const hinge = group(float, 2 * s, 0, 1)
+    part(hinge, 0x1cb8ad, 2.35 * s, 0, 1, 5, 1.35, 3)
+    for (const x of [1, 3.6]) part(hinge, white, x * s, 0, 1, 0.55, 1.52, 3.14)
+    return { hinge, s }
+  })
+  const models = { boost, damper, brake, float }
+  let deployed = 0,
+    last: Game['gear'] | undefined
   const keys = Object.keys(models) as Special[]
   return {
     models,
     show: (g: Game) => {
       const active = slot(g)?.kind
+      if (last !== g.gear || active !== 'float') deployed = g.time
+      last = g.gear
+      for (const { hinge, s } of wings)
+        hinge.rotation.z = s * Math.max(0, 1 - (g.time - deployed) * 1.6)
       for (const k of keys) models[k].visible = k === active
     },
   }
@@ -160,6 +175,7 @@ export function cargoView(
     const selected = owned(g, g.cargo.selected)
     if (g.cargo.panel === 'closed' || !selected) return
     for (const { key, clone } of copies) clone.visible = key === selected.kind
+    preview.scale.setScalar(selected.kind === 'float' ? 0.6 : 1)
     preview.rotation.y = 0.68 * Math.sin(performance.now() * 0.001)
     const size = Math.min(576, gl.domElement.width, 2 * gl.domElement.height)
     const px = size / gl.getPixelRatio()

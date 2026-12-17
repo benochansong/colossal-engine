@@ -56,21 +56,24 @@ export function audio() {
           if (warning === osc) warning = undefined
         }
       }
-      osc.type = cue === 'hit' ? 'sawtooth' : 'sine'
+      osc.type =
+        cue === 'splash' ? 'triangle' : cue === 'hit' ? 'sawtooth' : 'sine'
       osc.frequency.setValueAtTime(
         cue === 'warn'
           ? foes[foe].tone
-          : cue === 'step'
-            ? 92
-            : cue === 'drop'
-              ? 540
-              : cue === 'restore'
-                ? 260
-                : cue === 'collect'
-                  ? 440
-                  : cue === 'block'
-                    ? 780
-                    : 140,
+          : cue === 'splash'
+            ? 310
+            : cue === 'step'
+              ? 92
+              : cue === 'drop'
+                ? 540
+                : cue === 'restore'
+                  ? 260
+                  : cue === 'collect'
+                    ? 440
+                    : cue === 'block'
+                      ? 780
+                      : 140,
         t,
       )
       osc.frequency.exponentialRampToValueAtTime(

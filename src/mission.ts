@@ -1,3 +1,4 @@
+import { destination, lift } from './port.ts'
 import { openGarage, closeGarage } from './garage.ts'
 import { manual, equipment } from './salvage.ts'
 import { manage } from './power.ts'
@@ -9,6 +10,7 @@ import { combat } from './combat.ts'
 import { close, openDeck, editorKey } from './assembly.ts'
 import { returning, toggleCargo, closeCargo } from './inventory.ts'
 export function target(g: Game): [Point, string, number] {
+  if (g.port.active) return destination(g)
   if (g.training) return [g.enemy, '모의 교전', C.shotRange]
   if (!g.salvaged) return [C.yard, '폐차장 · 고철 회수', C.yardRange]
   if (!g.side) return [g.p, '방어막 설치', 0]
@@ -65,6 +67,8 @@ export function action(g: Game, key: string) {
       return
     }
   }
+  if (key === 'KeyB' && g.port.active && g.mode === 'drive')
+    return tell(g, '공업지대에서는 갑판 조립이 잠깁니다')
   if (key === 'KeyB') return openDeck(g)
   if (key === 'Escape') {
     if (g.mode === 'drive') g.mode = 'pause'
@@ -92,7 +96,10 @@ export function tick(g: Game, keys: Set<string>, dt: number) {
   g.rewardTime -= dt
   combat(g, dt)
   if (g.mode !== 'drive') return closeCargo(g)
-  if (returning(g) && distance(g.p, C.tower) <= C.finish) {
+  if (
+    returning(g) &&
+    distance(g.p, g.port.active ? lift : C.tower) <= C.finish
+  ) {
     g.mode = 'won'
     closeCargo(g)
     stopService(g)

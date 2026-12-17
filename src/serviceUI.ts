@@ -35,7 +35,9 @@ export function serviceUI(g: Game) {
     const active = g.mode === 'preview' || g.mode === 'drive'
     const panel = el('service')
     panel.hidden =
-      !active || g.bus.panel || (!g.engaged && !g.practice && !g.service)
+      !active ||
+      g.bus.panel ||
+      (!g.engaged && !g.port.active && !g.practice && !g.service)
     const tasks = []
     const cell = (id: string) => find(g, id)?.cell
     if (g.repair)
@@ -59,7 +61,7 @@ export function serviceUI(g: Game) {
           '초 후 최소 기능 복구',
       )
     if (
-      g.engaged &&
+      (g.engaged || g.port.active) &&
       g.armor &&
       g.bus.grid.consumers.some(
         (p) => p.kind === 'turret' && p.status === '전력 대기',
@@ -142,7 +144,7 @@ export function serviceUI(g: Game) {
       'repairHint',
       g.practice
         ? '시험은 무료입니다. 초기화하면 전력 설정도 복원됩니다.'
-        : !g.engaged
+        : !g.engaged && !g.port.active
           ? '교전이 시작되면 정비할 수 있습니다.'
           : '정비 중에도 전투가 계속됩니다. 수동 정비 중 속도는 절반입니다.',
     )

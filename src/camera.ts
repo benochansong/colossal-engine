@@ -48,7 +48,9 @@ export function follow(
       const x = anchor.x + d * dir.x,
         y = anchor.y + d * dir.y,
         z = anchor.z + d * dir.z
-      if (y < height(x, z, g.training) + radius) return d - 1
+      if (y < height(x, z, g.port.active ? 'port' : g.training) + radius)
+        return d - 1
+      if (g.port.active) continue
       for (const o of piers)
         if (
           y <= o.h + radius &&
@@ -64,7 +66,8 @@ export function follow(
     }
     return v.zoom
   }
-  const base = C.pitch + v.pitch
+  const intro = g.port.active ? Math.max(0, Math.min(1, (g.p.z - 135) / 45)) : 0
+  const base = C.pitch + v.pitch - intro * 0.215
   let pitch = base
   while (sweep(pitch) < 23 && pitch < 1.42) pitch += 0.09
   v.lift = Math.max(pitch - base, v.lift * (1 - blend(2.6)))

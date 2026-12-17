@@ -17,9 +17,11 @@ export function tracks(scene: T.Scene) {
     lastStep = 0,
     gear: Game['gear'] | undefined
   return (g: Game, belt: T.InstancedMesh, wheels: T.Group[]) => {
-    const height = (x: number, z: number) => ground(x, z, g.training)
+    const height = (x: number, z: number) =>
+      ground(x, z, g.port.active ? 'port' : g.training)
     if (gear !== g.gear) {
       gear = g.gear
+      marks.material.color.setHex(g.port.active ? 0x325465 : 0xc69f77)
       lastStep = 0
       marks.count = cursor = last[0] = last[1] = 0
     }

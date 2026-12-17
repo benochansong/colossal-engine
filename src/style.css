@@ -1233,3 +1233,40 @@ button:disabled {
   height: 9em;
   object-fit: contain;
 }
+
+#fork {
+  top: 3vh;
+  padding: 0.8em 1.1em;
+  width: 38vw;
+  background: #102933f2;
+  color: #ffcf86;
+  font-size: min(1.05vw, 1.92vh);
+  border-top: 3px solid #ffb34e;
+}
+#fork section {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1em;
+  margin: 0.55em 0;
+  color: white;
+  line-height: 1.55;
+}
+#fork section div {
+  background: #244652;
+  padding: 0.45em 0;
+}
+#fork b {
+  color: var(--aqua);
+}
+#fork small {
+  color: #dde9ee;
+}
+#expedition button {
+  font-size: 1em;
+  margin: 0.35em;
+}
+#exitNote {
+  display: block;
+  margin: 0.6em;
+  color: #d1dfdf;
+}

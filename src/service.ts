@@ -74,7 +74,7 @@ export function request(g: Game, drone = false) {
   if (g.mode !== 'drive' || g.practice) return
   const p = selected(g)
   if (!p) return tell(g, '빈칸입니다')
-  if (!g.engaged) return tell(g, '교전 시작 후 수리 가능')
+  if (!g.engaged && !g.port.active) return tell(g, '교전 시작 후 수리 가능')
   if (drone && (p.kind === 'core' || p.kind === 'drone'))
     return tell(g, '코어와 드론은 수동 수리만 가능합니다')
   if (!drone && g.manualId) return tell(g, '수동 수리 진행 중')

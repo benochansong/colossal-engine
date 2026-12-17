@@ -117,7 +117,9 @@ export function cargoUI(g: Game, clear: () => void) {
           ? '정차 완료 · 관리 시작을 누르면 시간이 멈춥니다.'
           : !c.keys.length
             ? '톱니 구동기 회수 후 정차하면 관리 가능'
-            : '정차하면 교체·분해 가능',
+            : g.port.active && g.engaged && g.armor
+              ? '교전 중에는 열람만 가능'
+              : '정차하면 교체·분해 가능',
     )
     if (!p) return
     const d = specials[p.kind],
@@ -141,6 +143,14 @@ export function cargoUI(g: Game, clear: () => void) {
       ' 후</small>' +
       row('평지 전진', before.speed, after.speed, 'm/s') +
       row('부서진 노면 전진', before.broken, after.broken, 'm/s') +
+      (g.port.active
+        ? row(
+            '얕은 침수 전진',
+            +(before.water * before.speed).toFixed(2),
+            +(after.water * after.speed).toFixed(2),
+            'm/s',
+          )
+        : '') +
       row('제동 감속도', before.brake, after.brake, 'm/s²')
     el('partActions').hidden = !manage
     label('wear', title)

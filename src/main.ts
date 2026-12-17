@@ -1,3 +1,4 @@
+import { wet } from './port.ts'
 import './style.css'
 import { C } from './config.ts'
 import { fixedClock } from './motion.ts'
@@ -48,8 +49,12 @@ function boot() {
       if (training) control.view.zoom = control.view.distance = 52
       sound.start()
     },
-    control.reset,
+    () => {
+      control.reset()
+      if (g.port.active) control.view.zoom = control.view.distance = 54
+    },
     control.clear,
+    scene.prepare,
   )
   const clock = fixedClock(() => tick(g, control.keys, C.step))
   function advance(dt: number) {
@@ -70,14 +75,14 @@ function boot() {
     const dt = last ? Math.min(0.1, (now - last) / 1000) : 0
     last = now
     if (!testing) advance(dt)
-    scene.draw(g, control, dt, hud.prefs.shake)
+    scene.draw(g, control, dt, hud.prefs.shake, hud.prefs.low)
     hud.update(scene.marker)
     sound.update(
       hud.prefs.sound &&
         g.cargo.panel !== 'manage' &&
         (g.mode === 'drive' || g.mode === 'preview'),
       Math.abs(g.actual) + Math.abs(g.turnRate) * 4,
-      g.cue || g.bus.tone || (g.landed ? 'step' : ''),
+      g.cue || g.bus.tone || (g.landed ? (wet(g) ? 'splash' : 'step') : ''),
       g.mode === 'preview',
       g.kind,
       g.foe,

@@ -1,3 +1,4 @@
+import { port } from './port.ts'
 import { initial, totals, type Editor } from './deck.ts'
 import { C, type Point } from './config.ts'
 import { trial } from './course.ts'
@@ -20,6 +21,7 @@ import { createPower } from './power.ts'
 export function fresh() {
   const deck = initial()
   return {
+    port: port(),
     mode: 'title' as Mode,
     training: false,
     ready: 0,

@@ -2,6 +2,13 @@ import { C, distance, drives, wrecks, type Drive } from './config.ts'
 import { tell, type Game } from './state.ts'
 
 export const specials = {
+  float: {
+    name: '부력판',
+    effect: '얕은 침수 전후진 계수 +0.35 (최대 1)',
+    scrap: 0,
+    circuits: 0,
+    locked: true,
+  },
   boost: {
     name: '보조 구동기',
     effect: '전진 상한 +3m/s',
@@ -46,7 +53,7 @@ export function inventory() {
   }
 }
 const key = (g: Game, id: string, kind: Special) =>
-  [g.cargo.run, id, kind].join(':')
+  [g.cargo.run, g.port.active ? 'port' : 'salt', id, kind].join(':')
 const live = (g: Game) => g.mode === 'drive' && !g.training && !g.practice
 export const slot = (g: Game) => g.cargo.items.find((i) => i.state === '장착')
 export const owned = (g: Game, id: string) =>
@@ -55,7 +62,8 @@ export const owned = (g: Game, id: string) =>
       i.id === id && i.state !== '분해' && i.key.startsWith(g.cargo.run + ':'),
   )
 export function returning(g: Game) {
-  const k = key(g, 'saw', 'boost')
+  const kind = g.port.active ? 'float' : 'boost'
+  const k = key(g, g.port.active ? 'keeper' : 'saw', kind)
   return (
     g.engaged &&
     g.foe === 'saw' &&
@@ -64,23 +72,33 @@ export function returning(g: Game) {
     !g.practice &&
     g.cargo.keys.includes(k) &&
     g.cargo.items.some(
-      (i) => i.key === k && i.kind === 'boost' && i.state !== '분해',
+      (i) => i.key === k && i.kind === kind && i.state !== '분해',
     )
   )
 }
 export function available(g: Game) {
   if (!live(g) || !g.engaged || g.foe !== 'saw' || g.armor || g.trial.next)
     return []
-  const sources = [
-    {
-      ...g.enemy,
-      id: 'saw',
-      name: '톱니',
-      radius: C.lootRange,
-      reward: 'boost' as const,
-    },
-    ...(returning(g) ? wrecks : []),
-  ]
+  const sources = g.port.active
+    ? [
+        {
+          ...g.enemy,
+          id: 'keeper',
+          name: '수문장',
+          radius: 30,
+          reward: 'float' as const,
+        },
+      ]
+    : [
+        {
+          ...g.enemy,
+          id: 'saw',
+          name: '톱니',
+          radius: C.lootRange,
+          reward: 'boost' as const,
+        },
+        ...(returning(g) ? wrecks : []),
+      ]
   return sources
     .filter((w) => !g.cargo.keys.includes(key(g, w.id, w.reward)))
     .sort(
@@ -123,7 +141,8 @@ export function stopped(g: Game) {
     Math.abs(g.turnRate) + Math.abs(g.omega) < 0.0001
   )
 }
-export const canManage = (g: Game) => live(g) && returning(g) && stopped(g)
+export const canManage = (g: Game) =>
+  live(g) && (returning(g) || (g.port.active && !g.engaged)) && stopped(g)
 export function closeCargo(g: Game) {
   g.cargo.panel = 'closed'
   g.cargo.pending = ''
@@ -188,7 +207,12 @@ export function performanceOf(kind: Drive, item?: Special) {
     speed = d.speed + (item === 'boost' ? C.boost - C.speed : 0)
   const rough = Math.min(1, d.grip[2] + (item === 'damper' ? 0.25 : 0))
   const brake = (kind === 'leg' ? 32 : C.brake) * (item === 'brake' ? 1.5 : 1)
-  return { speed, rough, broken: speed * rough, brake }
+  const water = Math.min(
+    1,
+    { track: 0.65, wheel: 0.4, leg: 0.85 }[kind] +
+      (item === 'float' ? 0.35 : 0),
+  )
+  return { water, speed, rough, broken: speed * rough, brake }
 }
 export function summary(g: Game) {
   const c = g.cargo,

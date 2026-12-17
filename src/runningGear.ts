@@ -1,3 +1,4 @@
+import { portHit, surface as pavement } from './port.ts'
 import {
   C,
   chassis as k,
@@ -46,9 +47,17 @@ type Foot = Pad & {
   stamp: number
 }
 function pad(g: Game, p: Point): Pad {
-  return { x: p.x, z: p.z, y: height(p.x, p.z, g.training) }
+  return {
+    x: p.x,
+    z: p.z,
+    y: height(p.x, p.z, g.port.active ? 'port' : g.training),
+  }
 }
 function safe(p: Point, g: Game) {
+  if (g.port.active) {
+    const edge = portHit(g, p)
+    return !edge || Math.hypot(edge.x, edge.z) <= 14
+  }
   return (
     Math.max(Math.abs(p.x), Math.abs(p.z)) < C.edge - 1.25 &&
     distance(g.enemy, p) > C.enemyRadius + 1.25 &&
@@ -65,11 +74,14 @@ function narrow(p: Point) {
   return Math.abs(p.x - 43) < 17 && Math.abs(p.z - 165) < 36
 }
 function rest(g: Game, p: Point, yaw: number, s: number, row: number) {
-  return pad(g, worldPoint(p, yaw, s * (narrow(p) ? 8.65 : 10), row * 8))
+  return pad(
+    g,
+    worldPoint(p, yaw, s * (!g.port.active && narrow(p) ? 8.65 : 10), row * 8),
+  )
 }
 export function settle(g: Game) {
   const a = g.gear
-  a.body = height(g.p.x, g.p.z, g.training)
+  a.body = height(g.p.x, g.p.z, g.port.active ? 'port' : g.training)
   a.feet = []
   for (const side of [-1, 1])
     for (const row of [-1, 0, 1]) {
@@ -87,14 +99,18 @@ export function settle(g: Game) {
       })
     }
 }
-export function resistance(g: Game, dt: number, rough: number) {
+export function resistance(g: Game, dt: number, rough: number, water = 1) {
   const a = g.gear,
     grip = drives[g.kind].grip
   let sum = 0,
     n = 0
   const sample = (p: Point) => {
-    const surface = g.training ? 0 : road(p.x, p.z)
-    sum += surface === 2 ? rough : grip[surface]
+    const surface = g.port.active
+      ? pavement(p.x, p.z)
+      : g.training
+        ? 0
+        : road(p.x, p.z)
+    sum += surface === 3 ? water : surface === 2 ? rough : grip[surface]
     n++
   }
   if (g.kind === 'leg') {
@@ -166,7 +182,7 @@ function launch(g: Game) {
         height(
           f.x + ((f.to.x - f.x) * j) / 10,
           f.z + ((f.to.z - f.z) * j) / 10,
-          g.training,
+          g.port.active ? 'port' : g.training,
         ),
       )
     f.lift = peak - Math.min(f.y, f.to.y) + 1.15
@@ -209,7 +225,7 @@ export function gait(g: Game, dt: number) {
         f.x = f.from.x + (f.to.x - f.from.x) * u
         f.z = f.from.z + (f.to.z - f.from.z) * u
         f.y = Math.max(
-          height(f.x, f.z, g.training),
+          height(f.x, f.z, g.port.active ? 'port' : g.training),
           f.from.y + (f.to.y - f.from.y) * u + Math.sin(Math.PI * t) * f.lift,
         )
         if (t === 1) {

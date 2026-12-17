@@ -3,7 +3,7 @@ import { height } from './motion.ts'
 import { C, obstacles, piers } from './config.ts'
 import { part, group, prop, batch, ring } from './models.ts'
 import { testRoad } from './testRoad.ts'
-export function world(scene: T.Scene) {
+export function world(scene: T.Scene, shared: T.Scene = scene) {
   let seed = 1234
   const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647
   scene.fog = new T.FogExp2(0xffeed4, 0.00245)
@@ -22,10 +22,10 @@ export function world(scene: T.Scene) {
  gl_FragColor=vec4(col,1.);}`,
     }),
   )
-  scene.add(sky)
-  scene.add(new T.HemisphereLight(0xfffaff, 0xffdbbc, 1.85))
+  shared.add(sky)
+  shared.add(new T.HemisphereLight(0xfffaff, 0xffdbbc, 1.85))
   const sun = new T.DirectionalLight(0xffedce, 2.42)
-  scene.add(sun, sun.target)
+  shared.add(sun, sun.target)
   sun.castShadow = true
   sun.shadow.mapSize.set(2048, 2048)
   Object.assign(sun.shadow.camera, {

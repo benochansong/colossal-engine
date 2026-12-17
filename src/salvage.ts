@@ -1,3 +1,4 @@
+import { paths } from './port.ts'
 import { C, distance, type Point } from './config.ts'
 import { online } from './power.ts'
 import { tell, type Game } from './state.ts'
@@ -61,7 +62,9 @@ export function nearest(
   if (g.training || g.practice || g.mode !== 'drive') return
   if (mode !== 'auto') {
     const w = available(g).find((w) =>
-      mode === 'guide' ? w.id !== 'saw' : distance(g.p, w) <= w.radius,
+      mode === 'guide'
+        ? w.id !== 'saw' && w.id !== 'keeper'
+        : distance(g.p, w) <= w.radius,
     )
     if (w)
       return {
@@ -73,11 +76,25 @@ export function nearest(
     if (mode === 'manual' && !g.salvaged && distance(g.p, yard) <= yard.radius)
       return yard
   }
+  if (g.port.active) {
+    if (!g.port.route || g.port.merged || mode === 'auto') return
+    const w = paths[g.port.route]
+    if (
+      !g.collected.includes(w.id) &&
+      (mode === 'guide' || distance(g.p, w) <= 20)
+    )
+      return {
+        ...w,
+        name: '회수함 · 고철 ' + w.scrap + (w.circuits ? ' / 회로 1' : ''),
+        radius: 20,
+      }
+    return
+  }
   if (!g.salvaged) return
   return sites
     .filter(
       (p) =>
-        !g.collected.includes(p.id) &&
+        !g.collected.includes('salt:' + p.id) &&
         (mode === 'guide' ||
           (mode === 'manual'
             ? distance(g.p, p) <= p.radius
@@ -88,8 +105,9 @@ export function nearest(
     )[0]
 }
 function collect(g: Game, p: Site, auto: boolean) {
-  if (g.collected.includes(p.id)) return
-  g.collected.push(p.id)
+  const id = g.port.active ? p.id : 'salt:' + p.id
+  if (g.collected.includes(id)) return
+  g.collected.push(id)
 
   g.scrap += p.scrap
   g.circuits += p.circuits

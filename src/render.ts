@@ -1,3 +1,4 @@
+import { portView } from './portView.ts'
 import { cargoView } from './cargoView.ts'
 import { returning } from './inventory.ts'
 import { enemyView } from './enemyView.ts'
@@ -20,12 +21,26 @@ export function renderer(canvas: HTMLCanvasElement) {
   gl.shadowMap.type = T.PCFSoftShadowMap
   const scene = new T.Scene(),
     camera = new T.PerspectiveCamera(48, 1, 0.5, 2000)
-  const landscape = world(scene),
+  const salt = new T.Scene(),
+    port = new T.Scene()
+  const landscape = world(salt, scene),
     ship = fortress(scene),
-    enemy = enemyView(scene, gl)
-  const drawCargo = cargoView(scene, ship, gl),
+    enemy = enemyView(salt, gl)
+  const drawCargo = cargoView(salt, ship, gl),
     layout = moduleView(ship),
-    drawRuins = ruins(scene)
+    drawRuins = ruins(salt)
+  // Keep lighting and sky shared, scenery and moving effects local to each region.
+
+  scene.add(salt, port)
+  const fog = new T.FogExp2(0xb4d7d6, 0.0037)
+  let harbor: ReturnType<typeof portView> | undefined
+  function prepare() {
+    if (!harbor) {
+      const tmp = new T.Scene()
+      harbor = portView(tmp)
+      port.add(tmp)
+    }
+  }
   const overhead = new T.OrthographicCamera(-1, 1, 1, -1, 0.1, 180)
   const wave = ring(scene, -0xff612b, 1, 1, 0.014)
   const arc = group(ship.root)
@@ -87,6 +102,7 @@ export function renderer(canvas: HTMLCanvasElement) {
     dt: number,
 
     shake: boolean,
+    low = false,
   ) {
     const title = g.mode === 'title',
       build = g.mode === 'build',
@@ -97,9 +113,13 @@ export function renderer(canvas: HTMLCanvasElement) {
       enemy.studio(elapsed)
       return
     }
+    salt.visible = !g.port.active
+    port.visible = !salt.visible
+    scene.fog = g.port.active ? fog : salt.fog
+    if (port.visible) harbor?.(g, low)
     if (title) elapsed += dt
     const time = title ? elapsed : g.time
-    const pose = contact(g.p, g.yaw, g.training)
+    const pose = contact(g.p, g.yaw, g.port.active ? 'port' : g.training)
     const leg = g.kind === 'leg'
     if (leg)
       Object.assign(pose, {
@@ -128,7 +148,7 @@ export function renderer(canvas: HTMLCanvasElement) {
       Math.hypot(g.enemy.x - g.p.x, g.enemy.z - g.p.z) <= C.shotRange
         ? g.yaw - bearing
         : 0
-    const ground = enemy.draw(g, time)
+    const ground = g.port.active ? 0 : enemy.draw(g, time)
     loot.visible = !g.training && !g.armor && !returning(g)
     loot.position.set(g.enemy.x, ground + 10 + Math.sin(time * 3), g.enemy.z)
     loot.rotation.y = time
@@ -169,12 +189,14 @@ export function renderer(canvas: HTMLCanvasElement) {
         v,
         g.mode === 'garage' || g.cargo.panel === 'manage' ? 0 : dt,
       )
+      if (g.port.active)
+        camera.setViewOffset(w, h, 0, -h * (g.engaged ? 0.08 : 0.045), w, h)
       if (g.training) camera.setViewOffset(w, h, 0, -h * 0.091, w, h)
       if (shake && g.mode === 'drive')
         camera.rotation.z += g.flash * 0.04 * Math.sin(time * 100)
     }
 
-    drawRuins(g)
+    if (!g.port.active) drawRuins(g)
     landscape(
       p,
       time,
@@ -192,9 +214,11 @@ export function renderer(canvas: HTMLCanvasElement) {
     gl.render(scene, build ? overhead : camera)
   }
   function marker(q: Point) {
-    const v = new T.Vector3(q.x, height(q.x, q.z) + 12, q.z).applyMatrix4(
-      camera.matrixWorldInverse,
-    )
+    const v = new T.Vector3(
+      q.x,
+      height(q.x, q.z, port.visible ? 'port' : false) + 12,
+      q.z,
+    ).applyMatrix4(camera.matrixWorldInverse)
     const dx = q.x - ship.root.position.x,
       dz = q.z - ship.root.position.z
     const axis = camera.matrixWorld.elements
@@ -213,5 +237,5 @@ export function renderer(canvas: HTMLCanvasElement) {
       angle: k > 1 ? direction : Math.PI,
     }
   }
-  return { draw, marker, camera }
+  return { draw, marker, camera, prepare }
 }
