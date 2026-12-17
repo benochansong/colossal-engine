@@ -1,6 +1,7 @@
 import { ruins } from './equipmentView.ts'
 import { online } from './power.ts'
-import { tracks } from './tracks.ts'
+import { undercarriage } from './undercarriage.ts'
+import { road } from './course.ts'
 import { follow } from './camera.ts'
 import { contact, height } from './motion.ts'
 import { moduleView } from './moduleView.ts'
@@ -66,7 +67,7 @@ export function renderer(canvas: HTMLCanvasElement) {
   const loot = group(scene)
   part(loot, 0xff730d, 0, 0, 0, 4, 3, 4)
   ring(loot, -0xffbc37, 0, 4, 0.3)
-  const animateTracks = tracks(scene)
+  const animate = undercarriage(ship, scene, gl)
   let elapsed = 0
   function resize() {
     gl.setPixelRatio(Math.min(devicePixelRatio, 1.5))
@@ -90,6 +91,14 @@ export function renderer(canvas: HTMLCanvasElement) {
     if (title) elapsed += dt
     const time = title ? elapsed : g.time
     const pose = contact(g.p, g.yaw)
+    const leg = g.kind === 'leg'
+    if (leg)
+      Object.assign(pose, {
+        y: g.gear.body + 2,
+        pitch: g.gear.pitch,
+        roll: g.gear.roll,
+      })
+    if (g.kind === 'wheel') pose.y += 0.93
     p.set(g.p.x, pose.y, g.p.z)
     ship.root.rotation.set(
       build ? 0 : pose.pitch,
@@ -98,7 +107,7 @@ export function renderer(canvas: HTMLCanvasElement) {
       'YXZ',
     )
     ship.deck.rotation.set(build ? 0 : g.nod, 0, build ? 0 : g.lean)
-    animateTracks(g, ship.belt, ship.wheels)
+    animate(g)
     ship.drive.visible = g.drive
     const side = layout(g)
     arc.visible = !!side && (build || online(g, 'shield'))
@@ -156,7 +165,7 @@ export function renderer(canvas: HTMLCanvasElement) {
       overhead.lookAt(p)
       overhead.updateProjectionMatrix()
     } else {
-      follow(camera, g, p, v, dt)
+      follow(camera, g, p, v, g.mode === 'garage' ? 0 : dt)
       if (shake && g.mode === 'drive')
         camera.rotation.z += g.flash * 0.04 * Math.sin(time * 100)
     }
@@ -165,7 +174,10 @@ export function renderer(canvas: HTMLCanvasElement) {
     landscape(
       p,
       time,
-      Math.abs(g.actual) + Math.abs(g.turnRate) * 3,
+      leg
+        ? 0
+        : (Math.abs(g.actual) + Math.abs(g.turnRate) * 3) *
+            (g.kind === 'wheel' && road(g.p.x, g.p.z) === 1 ? 2 : 1),
       g.yaw,
       camera,
       g.salvaged,

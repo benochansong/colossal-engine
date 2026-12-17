@@ -9,6 +9,7 @@ import { input } from './input.ts'
 import { ui } from './ui.ts'
 import { audio } from './audio.ts'
 
+import { mount } from './garage.ts'
 function boot() {
   const g = fresh(),
     sound = audio()
@@ -33,7 +34,9 @@ function boot() {
   const hud = ui(
     g,
     (practice = false) => {
+      const kind = g.mode === 'lost' || g.mode === 'won' ? g.kind : 'track'
       Object.assign(g, fresh())
+      mount(g, kind)
       g.mode = practice ? 'preview' : 'drive'
       if (practice) {
         g.practice = true
@@ -70,9 +73,11 @@ function boot() {
     sound.update(
       hud.prefs.sound && (g.mode === 'drive' || g.mode === 'preview'),
       Math.abs(g.actual) + Math.abs(g.turnRate) * 4,
-      g.cue || g.bus.tone,
+      g.cue || g.bus.tone || (g.landed ? 'step' : ''),
       g.mode === 'preview',
+      g.kind,
     )
+    g.landed = false
     g.cue = ''
     g.bus.tone = ''
     requestAnimationFrame(frame)

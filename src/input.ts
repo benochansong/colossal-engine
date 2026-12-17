@@ -27,6 +27,12 @@ export function input(
   window.addEventListener('blur', clear)
   document.addEventListener('visibilitychange', clear)
   window.addEventListener('keydown', (e) => {
+    if (g.mode === 'garage') {
+      e.preventDefault()
+      keys.clear()
+      if (e.code === 'Escape' && !e.repeat) act('Escape')
+      return
+    }
     if (g.mode === 'build') {
       if (e.ctrlKey && e.code === 'KeyZ') {
         e.preventDefault()
@@ -46,6 +52,7 @@ export function input(
         'KeyD',
         'Space',
         'KeyB',
+        'KeyG',
         'KeyP',
         'KeyH',
         'KeyQ',
@@ -59,7 +66,7 @@ export function input(
     if (e.repeat || keys.has(e.code)) return
     keys.add(e.code)
     act(e.code)
-    if (g.editor) {
+    if (g.editor || (e.code === 'KeyG' && String(g.mode) === 'garage')) {
       keys.clear()
       view.drag = false
     }

@@ -82,6 +82,7 @@ export function fortress(scene: T.Scene, foe = false) {
   const root = group(scene),
     deck = group(root),
     base = group(deck),
+    crawler = group(root),
     wheels: T.Group[] = []
   const belt = new T.InstancedMesh(
     cube,
@@ -89,15 +90,15 @@ export function fortress(scene: T.Scene, foe = false) {
     132,
   )
   if (!foe) {
-    deck.add(belt)
+    crawler.add(belt)
     belt.castShadow = true
     belt.frustumCulled = false
   }
   const a = foe ? 10 : C.gauge / 2,
     b = foe ? 8 : 11
-  part(base, dark, 0, 2, 0, a * 2, 3, b * 1.82)
+  part(crawler, dark, 0, 2, 0, a * 2, 3, b * 1.82)
   for (const s of [-1, 1]) {
-    part(base, dark, s * a, 2, 0, 3.6, 3.6, 2 * b)
+    part(crawler, dark, s * a, 2, 0, 3.6, 3.6, 2 * b)
     if (foe) {
       for (let j = -b; j <= b; j += 0.85) {
         for (const y of [0.24, 3.8])
@@ -119,7 +120,7 @@ export function fortress(scene: T.Scene, foe = false) {
         }
     }
     for (let j = -b + 1; j <= b; j += 3.25) {
-      const wheel = group(deck, s * (a + 1.88), 1.9, j)
+      const wheel = group(crawler, s * (a + 1.88), 1.9, j)
       wheels.push(wheel)
       for (const [r, c, x] of [
         [3.35, dark, 0],
@@ -129,7 +130,7 @@ export function fortress(scene: T.Scene, foe = false) {
         [0.8, ivory, 0.32],
       ]) {
         part(
-          base,
+          crawler,
           c,
           s * (a + 1.88 + x),
           1.9,
@@ -287,7 +288,19 @@ export function fortress(scene: T.Scene, foe = false) {
       part(shield, -0x55ffff, 0, 2, i * 1.5, 3.2, 0.55, 0.45)
   }
   batch(base)
-  return { root, deck, generator, rotor, turret, wheels, belt, drive, shield }
+  batch(crawler)
+  return {
+    root,
+    crawler,
+    deck,
+    generator,
+    rotor,
+    turret,
+    wheels,
+    belt,
+    drive,
+    shield,
+  }
 }
 export function prop(g: T.Group, kind: string, r: number) {
   if (kind === 'bus') {

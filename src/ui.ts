@@ -1,3 +1,6 @@
+import { drives, kinds, course, roadNames } from './config.ts'
+import { closeGarage } from './garage.ts'
+import { road, recordText } from './course.ts'
 import { powerUI } from './powerUI.ts'
 import { online } from './power.ts'
 import { nearest } from './salvage.ts'
@@ -31,6 +34,27 @@ export function ui(
     Object.assign(g, fresh())
     reset()
   }
+  for (const key of kinds) {
+    const d = drives[key],
+      card = el('pick-' + key)
+    card.onclick = () => {
+      g.choice = key
+      g.garageError = ''
+    }
+    card.lastElementChild!.innerHTML =
+      '<strong>' +
+      d.name +
+      '</strong><b>' +
+      d.advantage +
+      '</b><p>전진 ' +
+      d.speed +
+      '　후진 ' +
+      d.reverse +
+      ' m/s</p>' +
+      d.hint
+  }
+  el('leaveBay').onclick = () => closeGarage(g)
+  el('swap').onclick = () => closeGarage(g, true)
   const updateHealth = serviceUI(g)
   const updatePower = powerUI(g)
   const updateDeck = editorUI(g)
@@ -39,9 +63,43 @@ export function ui(
   ) {
     updatePower()
     updateHealth()
-    for (const id of ['title', 'preview', 'drive', 'build', 'pause', 'end'])
+    for (const id of [
+      'garage',
+      'title',
+      'preview',
+      'drive',
+      'build',
+      'pause',
+      'end',
+    ])
       el(id).hidden =
         id !== (g.mode === 'lost' || g.mode === 'won' ? 'end' : g.mode)
+    if (g.mode === 'garage') {
+      for (const key of kinds)
+        el('pick-' + key).setAttribute('aria-pressed', String(g.choice === key))
+      label(
+        'garageInfo',
+        g.garageError ||
+          '장착 중　' + drives[g.kind].name + '　 →　 ' + drives[g.choice].name,
+      )
+      el('records').hidden = g.practice
+      const rows = [
+        '최단 회차 · 초',
+        '소금길',
+        '깊은 모래',
+        '부서진 노면',
+        '총시간',
+      ]
+      for (const key of kinds)
+        rows.push(
+          drives[key].name,
+          ...(g.trial.best[key]?.map((v) => v.toFixed(2)) ??
+            Array(4).fill('미측정')),
+        )
+      const html = rows.map((v) => '<span>' + v + '</span>').join('')
+      if (el('records').innerHTML !== html) el('records').innerHTML = html
+      return
+    }
     if (g.mode === 'preview') return updateDeck()
     if (g.mode === 'title') return
     if (g.mode === 'pause') {
@@ -202,7 +260,25 @@ export function ui(
       (fight ? (ok ? '◆ ' : '톱니 ') : '') + Math.ceil(d) + ' m'
     el('notice').hidden = g.notice <= 0
     label('notice', g.message)
+    const t = g.trial
+    const bay = distance(g.p, C.start) <= course.garage && !g.engaged
+    const trial = t.next
+      ? '시험로　' +
+        (t.next % 2 ? roadNames[(t.next - 1) / 2] : '지형 적응') +
+        '　 /　 ' +
+        (g.time - t.start).toFixed(2) +
+        '초　 ·　 다음 선 ' +
+        Math.ceil(course.gates[t.next] - g.p.x) +
+        'm'
+      : t.until > g.time
+        ? '소금길 / 모래 / 단차 / 총시간　 ' + recordText(t.last)
+        : bay
+          ? 'G　정비소　　│　　시험로　동쪽 40m →'
+          : ''
+    el('trial').hidden = !trial
+    label('trial', trial)
     const hints = [
+      drives[g.kind].name + ' · ' + roadNames[road(g.p.x, g.p.z)],
       (g.braking
         ? '제동'
         : Math.abs(g.actual) < 0.01

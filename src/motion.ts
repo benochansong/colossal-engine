@@ -1,10 +1,14 @@
 import { C, clamp, piers, obstacles, type Point } from './config.ts'
+import { drives, chassis } from './config.ts'
+import { measure, slab } from './course.ts'
+import { resistance, gait, wheelStep } from './runningGear.ts'
 import type { Game } from './state.ts'
 
 export function height(x: number, z: number) {
   const curve = (v: number) =>
     Math.abs(v) < 1 ? 0.5 + 0.5 * Math.cos(v * Math.PI) : 0
   return (
+    slab(x, z) +
     3 * curve((z - 178) / 32) * curve(Math.max(0, Math.abs(x + 40) - 10) / 23)
   )
 }
@@ -35,10 +39,15 @@ export function contact(p: Point, yaw: number) {
   return { y, pitch: Math.atan(pitch), roll: Math.atan(roll) }
 }
 // Minimum translation for box/box (four separating axes) and box/disc.
-export function penetration(p: Point, yaw: number, enemy: Point) {
+export function penetration(
+  p: Point,
+  yaw: number,
+  enemy: Point,
+  width = C.halfWidth,
+) {
   const c = Math.cos(yaw),
     s = Math.sin(yaw),
-    a = C.halfWidth,
+    a = width,
     b = C.halfLength
   const w = Math.abs(c) * a + Math.abs(s) * b,
     l = Math.abs(c) * b + Math.abs(s) * a
@@ -143,18 +152,25 @@ export function drive(g: Game, keys: Set<string>, dt: number) {
     brake = keys.has('Space')
   const throttle = brake ? 0 : k('KeyW') - k('KeyS'),
     turn = brake ? 0 : k('KeyD') - k('KeyA')
-  const scale = g.repair > 0 ? 0.5 : 1,
-    max = (g.drive ? C.boost : C.speed) * scale,
-    min = -C.reverse * scale
+  const spec = drives[g.kind],
+    a = g.gear,
+    wheel = g.kind === 'wheel',
+    leg = g.kind === 'leg'
+  const scale = resistance(g, dt) * (g.repair > 0 ? 0.5 : 1),
+    max = (spec.speed + (g.drive ? C.boost - C.speed : 0)) * scale,
+    min = -spec.reverse * scale
+  const hitAt = (yaw: number) => penetration(g.p, yaw, g.enemy, spec.width)
   const opposite = g.speed * throttle < 0
   const rate = brake
-    ? C.brake
+    ? leg
+      ? 32
+      : C.brake
     : opposite
       ? C.counter
       : !throttle
         ? C.drag
         : throttle > 0
-          ? C.accel
+          ? spec.accel
           : C.reverseAccel
   const prev = g.actual
   g.braking = brake
@@ -168,47 +184,58 @@ export function drive(g: Game, keys: Set<string>, dt: number) {
     max,
   )
   if (Math.abs(g.speed) < 1e-8) g.speed = 0
+  const speed = Math.abs(g.speed)
+  a.steer = toward(a.steer, turn, dt / (turn ? C.spinUp : C.spinDown))
+  const limit = wheel ? Math.min(spec.turn, speed / chassis.radius) : spec.turn
   g.omega = brake
     ? 0
-    : toward(
-        g.omega,
-        turn * C.turn,
-        (C.turn * dt) / (turn ? C.spinUp : C.spinDown),
-      )
+    : wheel
+      ? a.steer * limit
+      : toward(
+          g.omega,
+          turn * limit,
+          (limit * dt) / (turn ? C.spinUp : C.spinDown),
+        )
+  const slip =
+    wheel && !brake ? clamp((speed - 7) / 9, 0, 1) * g.omega * 0.115 : 0
+  a.slide += (slip - a.slide) * Math.min(1, dt * 7)
   const old = g.yaw,
     x = g.p.x,
     z = g.p.z
-  // Fixed 60 Hz caps each translation at 22 cm and rotation at 0.92 degrees.
+  // Sweep rotation before resolving the translated footprint.
   if (g.omega) {
     const delta = g.omega * dt
-    if (!penetration(g.p, old + delta, g.enemy)) g.yaw += delta
+    if (!hitAt(old + delta)) g.yaw += delta
     else {
       let lo = 0,
         hi = 1
       for (let i = 0; i < 10; i++) {
         const mid = (lo + hi) / 2
-        if (penetration(g.p, old + delta * mid, g.enemy)) hi = mid
+        if (hitAt(old + delta * mid)) hi = mid
         else lo = mid
       }
       g.yaw += lo * delta
       g.omega = 0
     }
   }
-  g.p.x += Math.sin(g.yaw) * g.speed * dt
-  g.p.z -= Math.cos(g.yaw) * g.speed * dt
+  g.p.x += Math.sin(g.yaw - a.slide) * g.speed * dt
+  g.p.z -= Math.cos(g.yaw - a.slide) * g.speed * dt
   for (let i = 0; i < 5; i++) {
-    const hit = penetration(g.p, g.yaw, g.enemy)
+    const hit = hitAt(g.yaw)
     if (!hit) break
     g.p.x += hit.x
     g.p.z += hit.z
   }
-  if (penetration(g.p, g.yaw, g.enemy)) {
+  if (hitAt(g.yaw)) {
     g.p.x = x
     g.p.z = z
   }
   g.actual = (Math.sign(g.speed) * Math.hypot(g.p.x - x, g.p.z - z)) / dt
   if (Math.abs(g.actual) < 1e-6) g.actual = g.speed = 0
   g.turnRate = (g.yaw - old) / dt
+  if (wheel) wheelStep(g, dt)
+  if (leg) gait(g, dt)
+  measure(g, { x, z }, dt)
   g.left += (g.actual + (g.turnRate * C.gauge) / 2) * dt
   g.right += (g.actual - (g.turnRate * C.gauge) / 2) * dt
   const pitch = C.tilt * clamp((g.actual - prev) / dt / C.brake, -1, 1)

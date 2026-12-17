@@ -13,10 +13,31 @@ export function tracks(scene: T.Scene) {
   scene.add(marks)
   const obj = new T.Object3D(),
     last = [0, 0]
-  let cursor = 0
+  let cursor = 0,
+    lastStep = 0,
+    gear: Game['gear'] | undefined
   return (g: Game, belt: T.InstancedMesh, wheels: T.Group[]) => {
-    if (g.time === 0) {
+    if (gear !== g.gear) {
+      gear = g.gear
+      lastStep = 0
       marks.count = cursor = last[0] = last[1] = 0
+    }
+    if (g.kind === 'leg') {
+      if (g.gear.steps !== lastStep) {
+        for (const f of g.gear.feet)
+          if (f.stamp > lastStep) {
+            obj.position.set(f.x, height(f.x, f.z) + 0.064, f.z)
+            obj.rotation.set(0, -g.yaw, 0)
+            obj.scale.set(2.25, 0.038, 2.45)
+            obj.updateMatrix()
+            marks.setMatrixAt(cursor, obj.matrix)
+            cursor = (cursor + 1) % C.marks
+            marks.count = Math.min(C.marks, marks.count + 1)
+            marks.instanceMatrix.needsUpdate = true
+          }
+        lastStep = g.gear.steps
+      }
+      return
     }
     for (const w of wheels)
       w.rotation.x = -(w.position.x < 0 ? g.left : g.right) / 1.8
@@ -25,7 +46,7 @@ export function tracks(scene: T.Scene) {
         x = ((side ? 1 : -1) * C.gauge) / 2
       const arc = Math.PI * 1.8,
         length = 44 + arc * 2
-      for (let i = 0; i < 66; i++) {
+      for (let i = 0; g.kind === 'track' && i < 66; i++) {
         const u = ((((i * length) / 66 + travel) % length) + length) % length
         const t =
           u < 22
@@ -56,7 +77,11 @@ export function tracks(scene: T.Scene) {
       const slopeX = (height(X + 1, Z) - height(X - 1, Z)) / 2,
         slopeZ = (height(X, Z + 1) - height(X, Z - 1)) / 2
       obj.position.set(X, height(X, Z) + 0.045, Z)
-      obj.scale.set(3.7, 0.035, 0.51)
+      obj.scale.set(
+        g.kind === 'wheel' ? 2.15 : 3.7,
+        0.035,
+        g.kind === 'wheel' ? 0.67 : 0.51,
+      )
       obj.quaternion.setFromUnitVectors(
         new T.Vector3(0, 1, 0),
         new T.Vector3(-slopeX, 1, -slopeZ).normalize(),

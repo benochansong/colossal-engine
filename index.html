@@ -35,6 +35,7 @@
       <div id="route"></div>
       <div id="reward" class="center"></div>
       <div id="notice" class="center"></div>
+      <div id="trial" class="center" hidden></div>
       <div id="controls" class="center"></div>
     </main>
     <main id="preview" hidden>
@@ -49,9 +50,38 @@
         </button>
       </div>
       <div class="center" id="previewTools">
-        우클릭 회전　 ·　 휠 확대 / 축소　
+        G 구동계　 ·　 우클릭 회전　 ·　 휠 확대 / 축소　
         <button id="editAgain">B　다시 편집</button>
       </div>
+    </main>
+    <main id="garage" hidden>
+      <section>
+        <header>
+          <div>
+            <small>새벽호　 /　 출발 정비소</small>
+            <h2>구동계 교체</h2>
+          </div>
+          <span>무료 교체　 ·　 갑판과 자원 유지</span>
+        </header>
+        <div id="options">
+          <button id="pick-track">
+            <canvas width="640" height="320" id="pic-track"></canvas>
+            <div></div></button
+          ><button id="pick-wheel">
+            <canvas width="640" height="320" id="pic-wheel"></canvas>
+            <div></div></button
+          ><button id="pick-leg">
+            <canvas width="640" height="320" id="pic-leg"></canvas>
+            <div></div>
+          </button>
+        </div>
+        <div id="records"></div>
+        <footer>
+          <span id="garageInfo"></span
+          ><button id="leaveBay" class="sub">Esc　취소</button
+          ><button id="swap">교체 확정　→</button>
+        </footer>
+      </section>
     </main>
     <main id="build" hidden>
       <div id="board">

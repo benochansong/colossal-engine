@@ -1,3 +1,4 @@
+import { openGarage, closeGarage } from './garage.ts'
 import { manual, equipment } from './salvage.ts'
 import { manage } from './power.ts'
 import { drive, moveEnemy } from './motion.ts'
@@ -18,6 +19,11 @@ export function target(g: Game): [Point, string, number] {
   ]
 }
 export function action(g: Game, key: string) {
+  if (g.mode === 'garage') {
+    if (key === 'Escape') closeGarage(g)
+    return
+  }
+  if (key === 'KeyG') return openGarage(g)
   if (g.mode === 'build') return editorKey(g, key)
   if (g.mode === 'drive' || g.mode === 'preview') {
     if (key === 'KeyH') {

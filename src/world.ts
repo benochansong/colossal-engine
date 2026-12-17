@@ -2,6 +2,7 @@ import * as T from 'three'
 import { height } from './motion.ts'
 import { C, obstacles, piers } from './config.ts'
 import { part, group, prop, batch, ring } from './models.ts'
+import { testRoad } from './testRoad.ts'
 export function world(scene: T.Scene) {
   let seed = 1234
   const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647
@@ -74,14 +75,15 @@ export function world(scene: T.Scene) {
   floor.rotation.x = -Math.PI / 2
   floor.receiveShadow = true
   scene.add(floor)
+  testRoad(scene)
   const land = group(scene)
   for (const o of piers) {
-    part(land, 0x97887b, o.x, 7, o.z, 3.85, 14, 35)
+    part(land, 0x97887b, o.x, 7, o.z, 4.85, 14, 35)
     for (const offset of [-14, 0, 14]) {
-      part(land, 0xc9b199, o.x, 9.6, o.z + offset, 4, 19.2, 6)
-      part(land, 0x3b4547, o.x, 20, o.z + offset, 4.05, 2, 6.05)
+      part(land, 0xc9b199, o.x, 9.6, o.z + offset, 5, 19.2, 6)
+      part(land, 0x3b4547, o.x, 20, o.z + offset, 5.05, 2, 6.05)
       for (const h of [4, 6, 16])
-        part(land, 0xd65a2c, o.x, h, o.z + offset, 4.1, 1, 6.1)
+        part(land, 0xd65a2c, o.x, h, o.z + offset, 5.1, 1, 6.1)
       for (const x of [-1, 1])
         part(land, 0x473532, o.x + x, 21, o.z + offset, 0.23, 2, 0.23)
     }
@@ -119,6 +121,7 @@ export function world(scene: T.Scene) {
       h = 18 + rand() * 80
     const x = Math.cos(t) * r,
       z = Math.sin(t) * r
+    if (x > 0 && z > 0 && Math.hypot(x, z) - 0.6 * w < 399) continue
     part(land, 0xb86849, x, h * 0.34, z, w, h * 0.7, w, mesa)
     part(land, 0xc88057, x, h * 0.74, z, w * 0.64, h * 0.48, w * 0.64, mesa)
     part(land, 0xffc58c, x, h * 0.98, z, w * 0.38, 3, w * 0.38, mesa)
@@ -127,7 +130,7 @@ export function world(scene: T.Scene) {
     const x = rand() * 600 - 300,
       z = rand() * 600 - 300,
       r = 0.1 + rand() ** 4 * 1.25
-    if (Math.abs(x) > 15)
+    if (Math.abs(x) > 15 && !(x > 0 && z > 180))
       part(land, i % 2 ? 0xc69d79 : 0xfff1ca, x, 0.1, z, r, r * 0.6, r, mesa)
   }
   for (const s of [-1, 1])

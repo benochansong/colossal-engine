@@ -82,7 +82,13 @@ export type Point = { x: number; z: number }
 export const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.z - b.z)
 export const clamp = (n: number, l: number, h: number) =>
   Math.max(l, Math.min(n, h))
-export const piers = [28, 58].map((x) => ({ x, z: 165, w: 2, l: 17.5, h: 22 }))
+export const piers = [28.5, 57.5].map((x) => ({
+  x,
+  z: 165,
+  w: 2.5,
+  l: 17.5,
+  h: 22,
+}))
 export const obstacles = [
   { x: 0, z: -225, r: 10, kind: 'tower' },
   ...[
@@ -105,10 +111,66 @@ export const obstacles = [
     z: ((i * 137) % 560) - 280,
     r: 5 + (i % 10),
     kind: 'rock',
-  })).filter((o) => !(o.x < -80 && o.x > -155 && o.z > 10 && o.z < 155)),
+  })).filter(
+    (o) =>
+      !(o.x > 10 && o.z > 180) &&
+      !(o.x < -80 && o.x > -155 && o.z > 10 && o.z < 155),
+  ),
   ...[
     [-68, -5],
     [86, -181],
     [-48, -147],
   ].map(([x, z]) => ({ x, z, r: 10, kind: 'rock' })),
 ]
+
+export const drives = {
+  track: {
+    name: '무한궤도',
+    speed: C.speed,
+    reverse: C.reverse,
+    accel: C.accel,
+    turn: C.turn,
+    grip: [1, 0.95, 0.5],
+    width: C.halfWidth,
+    advantage: '깊은 모래',
+    hint: '제자리 선회 · 안정적인 접지',
+  },
+  wheel: {
+    name: '8륜형',
+    speed: 16,
+    reverse: 6,
+    accel: 4,
+    turn: (48 * Math.PI) / 180,
+    grip: [1, 0.4, 0.25],
+    width: 9.8,
+    advantage: '소금길',
+    hint: '주행 중 조향 · 고속에서 후미 미끄러짐',
+  },
+  leg: {
+    name: '6족 보행형',
+    speed: 8,
+    reverse: 4,
+    accel: 2,
+    turn: (50 * Math.PI) / 180,
+    grip: [1, 0.85, 0.95],
+    width: 11.45,
+    advantage: '부서진 노면',
+    hint: '제자리 선회 · 세 발씩 교대 보행',
+  },
+}
+export type Drive = keyof typeof drives
+export const kinds = Object.keys(drives) as Drive[]
+export const roadNames = ['소금길', '깊은 모래', '부서진 노면']
+export const course = {
+  z: 220,
+  half: 16,
+  gates: [40, 90, 110, 160, 180, 230],
+  garage: 25,
+}
+export const chassis = {
+  tire: 2.28,
+  radius: 9.5,
+  link: 4.1,
+  blend: 0.4,
+  axles: [-8.7, -2.9, 2.9, 8.7],
+}

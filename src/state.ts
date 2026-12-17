@@ -1,8 +1,11 @@
 import { initial, totals, type Editor } from './deck.ts'
 import { C, type Point } from './config.ts'
+import { trial } from './course.ts'
+import { gear } from './runningGear.ts'
+import type { Drive } from './config.ts'
 export type Side = -1 | 0 | 1
 export type Mode =
-  'preview' | 'title' | 'drive' | 'build' | 'pause' | 'won' | 'lost'
+  'garage' | 'preview' | 'title' | 'drive' | 'build' | 'pause' | 'won' | 'lost'
 import { createPower } from './power.ts'
 export function fresh() {
   const deck = initial()
@@ -11,6 +14,13 @@ export function fresh() {
     p: { ...C.start },
     enemy: { ...C.enemy },
     yaw: 0,
+    kind: 'track' as Drive,
+    choice: 'track' as Drive,
+    gear: gear(),
+    landed: false,
+    trial: trial(),
+    garageError: '',
+    wheelHint: false,
     speed: 0,
     left: 0,
     right: 0,
