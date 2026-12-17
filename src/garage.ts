@@ -10,7 +10,8 @@ export function openGarage(g: Game) {
     if (g.engaged || g.port.route)
       return tell(g, '교전 시작 후에는 교체할 수 없습니다')
     if (
-      distance(g.p, g.port.active ? base : C.start) > course.garage ||
+      distance(g.p, g.port.active || g.north.active ? base : C.start) >
+        course.garage ||
       Math.abs(g.actual) >= 0.3 ||
       Math.abs(g.turnRate) + Math.abs(g.omega) > 0.0001
     )
@@ -43,11 +44,14 @@ export function mount(g: Game, kind: Drive) {
 export function closeGarage(g: Game, apply = false) {
   if (g.mode !== 'garage') return
   if (apply) {
-    const pose = contact(g.p, g.yaw, g.port.active ? 'port' : false)
+    const pose = g.north.active
+      ? { pitch: 0, roll: 0 }
+      : contact(g.p, g.yaw, g.port.active ? 'port' : false)
     if (
-      (g.port.active
-        ? portHit(g, g.p)
-        : penetration(g.p, g.yaw, g.enemy, drives[g.choice].width)) ||
+      (!g.north.active &&
+        (g.port.active
+          ? portHit(g, g.p)
+          : penetration(g.p, g.yaw, g.enemy, drives[g.choice].width))) ||
       Math.max(Math.abs(pose.pitch), Math.abs(pose.roll)) > 0.2
     ) {
       g.garageError = '공간이 부족합니다. 평평하고 넓은 곳에 정차하세요'

@@ -1,3 +1,6 @@
+import { ascend, retryNorth } from './expedition.ts'
+import { report, finish } from './finale.ts'
+import { northHUD } from './northUI.ts'
 import { enter, retryPort, estimate, results } from './expedition.ts'
 import { base, paths, surface, type Route } from './port.ts'
 import { halfBand, safeSide } from './combat.ts'
@@ -31,8 +34,21 @@ export function ui(
   reset: () => void,
   clear: () => void,
   prepare: () => void,
+  prepareNorth: () => void,
 ) {
   const prefs = { shake: true, sound: true, low: false }
+  el('ascend').onclick = () => {
+    try {
+      if (ascend(g, prepareNorth)) reset()
+    } catch (e) {
+      console.error(e)
+      label('exitNote', '준비 실패 · 북부 집수탑으로 계속을 다시 누르세요')
+    }
+  }
+  el('retryNorth').onclick = () => {
+    if (retryNorth(g)) reset()
+  }
+  el('skip').onclick = () => finish(g)
   el('quality').onclick = () => (prefs.low = !prefs.low)
   el('nextRegion').onclick = () => {
     try {
@@ -92,7 +108,13 @@ export function ui(
     updateCargo()
     updatePower()
     updateTraining()
-    const h = g.port
+    const h = g.port,
+      n = g.north
+    el('toll').hidden = !n.active
+    el('ascend').hidden = !h.active || g.mode !== 'won' || !returning(g)
+    el('retryNorth').hidden = !n.active || g.mode !== 'lost'
+    el('restart').hidden = g.training || (n.active && g.mode === 'lost')
+    label('restart', n.active ? '새 원정　→' : '다시 출격　→')
     el('expedition').hidden = g.training
     el('retryPort').hidden = !h.active
     el('nextRegion').hidden = h.active || g.mode !== 'won' || !returning(g)
@@ -105,6 +127,7 @@ export function ui(
     el('drive').classList.toggle('dueling', g.training)
     updateHealth()
     for (const id of [
+      'ending',
       'match',
       'garage',
       'title',
@@ -121,6 +144,17 @@ export function ui(
       (g.training && (g.mode === 'lost' || g.mode === 'won'))
     )
       return
+    if (g.mode === 'ending') {
+      label(
+        'rainTitle',
+        n.ending < 4
+          ? '통행료 징수 종료'
+          : n.ending < 6
+            ? ''
+            : '첫 비가 내렸다',
+      )
+      return
+    }
     if (g.mode === 'garage') {
       for (const key of kinds)
         el('pick-' + key).setAttribute('aria-pressed', String(g.choice === key))
@@ -129,7 +163,7 @@ export function ui(
         g.garageError ||
           '장착 중　' + drives[g.kind].name + '　 →　 ' + drives[g.choice].name,
       )
-      el('records').hidden = g.practice || h.active
+      el('records').hidden = g.practice || h.active || n.active
       const rows = [
         '최단 회차 · 초',
         '소금길',
@@ -158,6 +192,15 @@ export function ui(
     }
     if (g.mode === 'build') return updateDeck()
     if (g.mode !== 'drive') {
+      if (n.active) {
+        label('resultName', '03　세금왕의 마지막 통행료')
+        label(
+          'result',
+          g.mode === 'won' ? '첫 비가 내렸다' : '북부 집수탑 · 원정 실패',
+        )
+        label('stats', report(g))
+        return
+      }
       if (h.active) {
         label('result', g.mode === 'won' ? '침몰 공업지대 통과' : '원정 실패')
         label('stats', results(g))
@@ -407,13 +450,17 @@ export function ui(
     ;(m.firstElementChild as HTMLElement).style.transform =
       'rotate(' + pos.angle + 'rad)'
     m.lastElementChild!.textContent =
-      (fight
-        ? h.active
-          ? '수문장 '
-          : ok && g.foe === 'saw'
-            ? '◆ '
-            : foes[g.foe].name + ' '
-        : '') +
+      (n.active
+        ? fight
+          ? '신호기 ' + (n.count + 1) + '　'
+          : ''
+        : fight
+          ? h.active
+            ? '수문장 '
+            : ok && g.foe === 'saw'
+              ? '◆ '
+              : foes[g.foe].name + ' '
+          : '') +
       Math.ceil(d) +
       ' m'
     el('notice').hidden = g.notice <= 0
@@ -446,9 +493,11 @@ export function ui(
     const hints = [
       drives[g.kind].name +
         ' · ' +
-        (h.active
-          ? ['포장', '', '파손', '침수'][surface(g.p.x, g.p.z)]
-          : roadNames[g.training ? 0 : road(g.p.x, g.p.z)]),
+        (n.active
+          ? '북부'
+          : h.active
+            ? ['포장', '', '파손', '침수'][surface(g.p.x, g.p.z)]
+            : roadNames[g.training ? 0 : road(g.p.x, g.p.z)]),
       (g.braking
         ? '제동'
         : Math.abs(g.actual) < 0.01
@@ -466,10 +515,10 @@ export function ui(
     const interact = nearest(g, 'manual')
     if (interact?.reward && h.active) hints.push('E 부력판 회수')
     if (interact && !interact.reward) hints.push('E ' + interact.name + ' 회수')
-    if (!h.active && !g.engaged && g.salvaged) hints.push('B 조립')
+    if (!n.active && !h.active && !g.engaged && g.salvaged) hints.push('B 조립')
     if (!g.salvaged) hints.push('우클릭 시점 · 휠 줌')
     if (
-      (h.active || g.engaged) &&
+      (n.active || h.active || g.engaged) &&
       (g.hp < C.hp || g.selected !== 'B2') &&
       g.scrap >= C.repairCost &&
       !g.repair
@@ -477,6 +526,7 @@ export function ui(
       hints.push('R 수리 (고철 5)')
     hints.push('Esc 일시정지')
     label('controls', hints.join('　│　'))
+    if (n.active) northHUD(g)
   }
   return { prefs, update }
 }

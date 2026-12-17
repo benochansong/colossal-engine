@@ -64,6 +64,11 @@
         <button id="bag">◇　I　부품</button>
       </div>
       <div id="fork" class="center" hidden></div>
+      <div id="toll" class="center" hidden>
+        <strong id="locks"></strong><meter id="occupy" min="0" max="1"></meter>
+        <div id="dangerLine"></div>
+        <small id="relayLine"></small>
+      </div>
       <div id="enemy" class="box center"></div>
       <div id="advice" class="center" hidden></div>
       <meter class="center" id="hold" hidden min="0" max="1"></meter>
@@ -201,6 +206,9 @@
         ><button id="resume">계속 운전　Esc</button>
       </section>
     </main>
+    <main id="ending" hidden>
+      <strong id="rainTitle"></strong><button id="skip">건너뛰기　Enter</button>
+    </main>
     <main id="end" hidden class="overlay">
       <section class="box">
         <small id="resultName">01　소금길의 통행료</small>
@@ -212,7 +220,9 @@
           ><button class="sub" id="toTitle">제목으로</button>
         </div>
         <div id="expedition">
-          <button id="nextRegion">침몰 공업지대로 계속　→</button
+          <button id="ascend">북부 집수탑으로 계속　→</button
+          ><button id="retryNorth">북부 집수탑 다시 도전</button
+          ><button id="nextRegion">침몰 공업지대로 계속　→</button
           ><button id="retryPort">공업지대 다시 도전</button>
           <button id="exitRun" class="sub">제목으로</button>
           <small id="exitNote"

@@ -59,7 +59,7 @@ export function nearest(
   g: Game,
   mode: 'auto' | 'manual' | 'guide',
 ): Site | undefined {
-  if (g.training || g.practice || g.mode !== 'drive') return
+  if (g.north.active || g.training || g.practice || g.mode !== 'drive') return
   if (mode !== 'auto') {
     const w = available(g).find((w) =>
       mode === 'guide'

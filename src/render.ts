@@ -1,3 +1,5 @@
+import { citadel } from './citadel.ts'
+import { greenhouse } from './rain.ts'
 import { portView } from './portView.ts'
 import { cargoView } from './cargoView.ts'
 import { returning } from './inventory.ts'
@@ -40,6 +42,17 @@ export function renderer(canvas: HTMLCanvasElement) {
       harbor = portView(tmp)
       port.add(tmp)
     }
+  }
+  const north = group(scene)
+  let showNorth: ReturnType<typeof citadel> | undefined,
+    ending: ReturnType<typeof greenhouse> | undefined
+  function prepareNorth() {
+    if (showNorth) return
+    const tmp = new T.Group(),
+      draw = citadel(tmp)
+    ending = greenhouse()
+    north.add(tmp)
+    showNorth = draw
   }
   const overhead = new T.OrthographicCamera(-1, 1, 1, -1, 0.1, 180)
   const wave = ring(scene, -0xff612b, 1, 1, 0.014)
@@ -113,13 +126,20 @@ export function renderer(canvas: HTMLCanvasElement) {
       enemy.studio(elapsed)
       return
     }
-    salt.visible = !g.port.active
-    port.visible = !salt.visible
+    north.visible = g.north.active
+    if (g.mode === 'ending') return ending?.(gl, g.north.ending)
+    if (north.visible) showNorth?.(g)
+    salt.visible = !g.port.active && !north.visible
+    port.visible = g.port.active
     scene.fog = g.port.active ? fog : salt.fog
     if (port.visible) harbor?.(g, low)
     if (title) elapsed += dt
     const time = title ? elapsed : g.time
-    const pose = contact(g.p, g.yaw, g.port.active ? 'port' : g.training)
+    const pose = contact(
+      g.p,
+      g.yaw,
+      g.north.active ? 'north' : g.port.active ? 'port' : g.training,
+    )
     const leg = g.kind === 'leg'
     if (leg)
       Object.assign(pose, {
@@ -128,6 +148,7 @@ export function renderer(canvas: HTMLCanvasElement) {
         roll: g.gear.roll,
       })
     if (g.kind === 'wheel') pose.y += 0.93
+    if (north.visible) pose.y -= Math.max(0, 1 - time / 2) * 4
     p.set(g.p.x, pose.y, g.p.z)
     ship.root.rotation.set(
       build ? 0 : pose.pitch,
@@ -141,15 +162,18 @@ export function renderer(canvas: HTMLCanvasElement) {
     const side = layout(g)
     arc.visible = !!side && (build || online(g, 'shield'))
     arc.rotation.y = (side * Math.PI) / 2
-    const bearing = Math.atan2(g.enemy.x - g.p.x, g.p.z - g.enemy.z)
+    const aim = g.north.relays[g.north.target] ?? g.enemy
+    const bearing = Math.atan2(aim.x - g.p.x, g.p.z - aim.z)
     ship.turret.rotation.y =
       fighting(g) &&
       online(g, 'turret') &&
-      Math.hypot(g.enemy.x - g.p.x, g.enemy.z - g.p.z) <= C.shotRange
+      (north.visible
+        ? g.north.target >= 0
+        : Math.hypot(g.enemy.x - g.p.x, g.enemy.z - g.p.z) <= C.shotRange)
         ? g.yaw - bearing
         : 0
-    const ground = g.port.active ? 0 : enemy.draw(g, time)
-    loot.visible = !g.training && !g.armor && !returning(g)
+    const ground = !salt.visible ? 0 : enemy.draw(g, time)
+    loot.visible = salt.visible && !g.training && !g.armor && !returning(g)
     loot.position.set(g.enemy.x, ground + 10 + Math.sin(time * 3), g.enemy.z)
     loot.rotation.y = time
     wave.visible = g.pulse > 0
@@ -191,12 +215,13 @@ export function renderer(canvas: HTMLCanvasElement) {
       )
       if (g.port.active)
         camera.setViewOffset(w, h, 0, -h * (g.engaged ? 0.08 : 0.045), w, h)
+      if (north.visible) camera.setViewOffset(w, h, 0, -h * 0.085, w, h)
       if (g.training) camera.setViewOffset(w, h, 0, -h * 0.091, w, h)
       if (shake && g.mode === 'drive')
         camera.rotation.z += g.flash * 0.04 * Math.sin(time * 100)
     }
 
-    if (!g.port.active) drawRuins(g)
+    if (salt.visible) drawRuins(g)
     landscape(
       p,
       time,
@@ -216,7 +241,11 @@ export function renderer(canvas: HTMLCanvasElement) {
   function marker(q: Point) {
     const v = new T.Vector3(
       q.x,
-      height(q.x, q.z, port.visible ? 'port' : false) + 12,
+      height(
+        q.x,
+        q.z,
+        north.visible ? 'north' : port.visible ? 'port' : false,
+      ) + 12,
       q.z,
     ).applyMatrix4(camera.matrixWorldInverse)
     const dx = q.x - ship.root.position.x,
@@ -237,5 +266,5 @@ export function renderer(canvas: HTMLCanvasElement) {
       angle: k > 1 ? direction : Math.PI,
     }
   }
-  return { draw, marker, camera, prepare }
+  return { draw, marker, camera, prepare, prepareNorth }
 }

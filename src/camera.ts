@@ -1,3 +1,4 @@
+import { obstructs } from './ring.ts'
 import * as T from 'three'
 import { C, piers, obstacles } from './config.ts'
 import { height } from './motion.ts'
@@ -48,8 +49,21 @@ export function follow(
       const x = anchor.x + d * dir.x,
         y = anchor.y + d * dir.y,
         z = anchor.z + d * dir.z
-      if (y < height(x, z, g.port.active ? 'port' : g.training) + radius)
+      if (
+        y <
+        height(
+          x,
+          z,
+          g.north.active ? 'north' : g.port.active ? 'port' : g.training,
+        ) +
+          radius
+      )
         return d - 1
+      if (g.north.active) {
+        // Keep the sides of the hull visible when a pillar grazes the view axis.
+        if (obstructs(g, x, y, z, radius + Math.min(8, d * 0.3))) return d - 1
+        continue
+      }
       if (g.port.active) continue
       for (const o of piers)
         if (
@@ -67,9 +81,17 @@ export function follow(
     return v.zoom
   }
   const intro = g.port.active ? Math.max(0, Math.min(1, (g.p.z - 135) / 45)) : 0
-  const base = C.pitch + v.pitch - intro * 0.215
+  const approach =
+    g.north.active && !g.north.inside
+      ? Math.max(0, Math.min(1, (g.p.z - 145) / 40))
+      : 0
+  const base = C.pitch + v.pitch - intro * 0.215 - approach * 0.17
   let pitch = base
-  while (sweep(pitch) < 23 && pitch < 1.42) pitch += 0.09
+  while (
+    sweep(pitch) < (g.north.active ? Math.min(42, v.zoom) : 23) &&
+    pitch < 1.42
+  )
+    pitch += 0.09
   v.lift = Math.max(pitch - base, v.lift * (1 - blend(2.6)))
   const limit = Math.min(v.zoom, sweep(Math.min(1.49, base + v.lift)))
   v.distance = Math.min(limit, v.distance + (limit - v.distance) * blend(3.5))

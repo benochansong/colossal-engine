@@ -1,3 +1,5 @@
+import { northernRun } from './north.mjs'
+const final = process.argv.includes('--north')
 import { pilot } from './pilot.mjs'
 import { chromium } from 'playwright-core'
 import { createServer } from 'vite'
@@ -251,6 +253,27 @@ try {
         await run('home')
         if (kind === 'track') await capture('endPort' + route)
         assert.equal((await read()).mode, 'won')
+        if (route === 'canal' && final) {
+          await northernRun(p, kind)
+          if (kind !== 'leg') {
+            await press('g')
+            await click('pick-track')
+            await click('swap')
+            await pilot(p, 'yard')
+            await hold('Space', 2.5)
+            await press('e')
+            await press('b')
+            await click('C2')
+            await click('install')
+            await pilot(p, 'fight')
+            await pilot(p, 'wreck')
+            await press('e')
+            await hold('s', 4)
+            await pilot(p, 'home')
+            assert.equal((await read()).mode, 'won')
+            await click('nextRegion')
+          }
+        }
       }
   }
   assert.deepEqual(errors, [])

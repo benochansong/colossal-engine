@@ -1,3 +1,4 @@
+import { radio } from './northUI.ts'
 import { wet } from './port.ts'
 import './style.css'
 import { C } from './config.ts'
@@ -12,7 +13,8 @@ import { audio } from './audio.ts'
 
 import { mount } from './garage.ts'
 function boot() {
-  const g = fresh(),
+  const announce = radio(),
+    g = fresh(),
     sound = audio()
   let scene: ReturnType<typeof renderer>
   try {
@@ -51,12 +53,17 @@ function boot() {
     },
     () => {
       control.reset()
+      if (g.north.active) control.view.zoom = control.view.distance = 48
       if (g.port.active) control.view.zoom = control.view.distance = 54
     },
     control.clear,
     scene.prepare,
+    scene.prepareNorth,
   )
-  const clock = fixedClock(() => tick(g, control.keys, C.step))
+  const clock = fixedClock(() => {
+    tick(g, control.keys, C.step)
+    if (g.mode === 'ending') control.keys.clear()
+  })
   function advance(dt: number) {
     if (document.hidden) return
     while (dt > 0.1) {
@@ -77,6 +84,7 @@ function boot() {
     if (!testing) advance(dt)
     scene.draw(g, control, dt, hud.prefs.shake, hud.prefs.low)
     hud.update(scene.marker)
+    announce(g, hud.prefs.sound)
     sound.update(
       hud.prefs.sound &&
         g.cargo.panel !== 'manage' &&

@@ -1,3 +1,4 @@
+import { north } from './ring.ts'
 import { port } from './port.ts'
 import { initial, totals, type Editor } from './deck.ts'
 import { C, type Point } from './config.ts'
@@ -15,6 +16,7 @@ export type Mode =
   | 'drive'
   | 'build'
   | 'pause'
+  | 'ending'
   | 'won'
   | 'lost'
 import { createPower } from './power.ts'
@@ -22,6 +24,9 @@ export function fresh() {
   const deck = initial()
   return {
     port: port(),
+    north: north(),
+    cost: 0,
+    history: [] as { time: number; hp: number; cost: number; blocks: number }[],
     mode: 'title' as Mode,
     training: false,
     ready: 0,

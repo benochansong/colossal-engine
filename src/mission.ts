@@ -1,3 +1,5 @@
+import { finalTick, finish } from './finale.ts'
+import { northTarget } from './ring.ts'
 import { destination, lift } from './port.ts'
 import { openGarage, closeGarage } from './garage.ts'
 import { manual, equipment } from './salvage.ts'
@@ -10,6 +12,7 @@ import { combat } from './combat.ts'
 import { close, openDeck, editorKey } from './assembly.ts'
 import { returning, toggleCargo, closeCargo } from './inventory.ts'
 export function target(g: Game): [Point, string, number] {
+  if (g.north.active) return northTarget(g)
   if (g.port.active) return destination(g)
   if (g.training) return [g.enemy, '모의 교전', C.shotRange]
   if (!g.salvaged) return [C.yard, '폐차장 · 고철 회수', C.yardRange]
@@ -23,6 +26,13 @@ export function target(g: Game): [Point, string, number] {
   ]
 }
 export function action(g: Game, key: string) {
+  if (g.mode === 'ending') {
+    if (key === 'Enter') finish(g)
+    return
+  }
+  if (g.north.active && key === 'KeyE') return
+  if (g.north.active && key === 'KeyB' && g.mode === 'drive')
+    return tell(g, '최종전 중 갑판 조립 잠김')
   if (g.cargo.panel !== 'closed') {
     if (key === 'Escape' && g.cargo.pending) {
       g.cargo.pending = ''
@@ -81,6 +91,11 @@ export function action(g: Game, key: string) {
   if (key === 'KeyE') manual(g)
 }
 export function tick(g: Game, keys: Set<string>, dt: number) {
+  if (g.mode === 'ending') {
+    g.north.ending += dt
+    if (g.north.ending >= 10 - 1e-8) finish(g)
+    return
+  }
   if (g.mode !== 'drive' || g.cargo.panel === 'manage') return
   if (g.ready > 0) {
     g.ready = Math.max(0, g.ready - dt)
@@ -94,6 +109,11 @@ export function tick(g: Game, keys: Set<string>, dt: number) {
   drive(g, keys, dt)
   const wasReduced = g.bus.reduced > 0
   g.rewardTime -= dt
+  if (g.north.active) {
+    finalTick(g, dt)
+    if (g.mode === 'drive') serviceTick(g, dt, false)
+    return
+  }
   combat(g, dt)
   if (g.mode !== 'drive') return closeCargo(g)
   if (

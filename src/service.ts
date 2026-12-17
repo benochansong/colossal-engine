@@ -74,7 +74,8 @@ export function request(g: Game, drone = false) {
   if (g.mode !== 'drive' || g.practice) return
   const p = selected(g)
   if (!p) return tell(g, '빈칸입니다')
-  if (!g.engaged && !g.port.active) return tell(g, '교전 시작 후 수리 가능')
+  if (!g.engaged && !g.port.active && !g.north.active)
+    return tell(g, '교전 시작 후 수리 가능')
   if (drone && (p.kind === 'core' || p.kind === 'drone'))
     return tell(g, '코어와 드론은 수동 수리만 가능합니다')
   if (!drone && g.manualId) return tell(g, '수동 수리 진행 중')
@@ -93,6 +94,7 @@ export function request(g: Game, drone = false) {
     g.automatic = false
     g.droneClock = 0
   } else {
+    g.cost += C.repairCost
     g.scrap -= C.repairCost
     g.manualId = p.id
     g.repair = C.duration
@@ -153,6 +155,7 @@ function droneTick(g: Game, dt: number, wasReduced: boolean) {
   if (g.droneClock < C.droneTime - 1e-8) return
   const auto = g.automatic
   cancelDrone(g)
+  g.cost += C.droneCost
   g.scrap -= C.droneCost
   if (auto) {
     endFault(g)

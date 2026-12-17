@@ -23,7 +23,7 @@ export function impact(g: Game) {
   target = selectImpact(g, g.enemy.x - g.p.x, g.enemy.z - g.p.z, d)
   return { outside: false, blocked: false, target }
 }
-function selectImpact(g: Game, dx: number, dz: number, d: number) {
+export function selectImpact(g: Game, dx: number, dz: number, d: number) {
   const c = Math.cos(g.yaw),
     s = Math.sin(g.yaw)
   const x = d ? (dx * c + dz * s) / d : 0,
@@ -210,33 +210,7 @@ export function combat(g: Game, dt: number) {
   if (fighting(g)) {
     if (!g.port.active) updateFault(g, dt)
     const due = g.port.active ? keeper(g, dt) : advanceEnemy(g, dt)
-    const range = distance(p, e)
-    const active = online(g, 'turret')
-    if (active) g.gun = Math.max(0, g.gun - dt)
-    if (
-      active &&
-      range <= C.shotRange &&
-      g.gun < 1e-8 &&
-      g.shots.length < C.maxShots
-    ) {
-      g.shots.push({
-        x: p.x + 8 * Math.sin(g.yaw),
-        z: p.z - 8 * Math.cos(g.yaw),
-      })
-      g.gun = C.shotDelay
-    }
-    let damage = 0
-    g.shots = g.shots.filter((b) => {
-      const gap = distance(b, e),
-        step = C.projectile * dt
-      if (gap <= step + 5) {
-        if (!g.ai.veil) damage += C.damage
-        return false
-      }
-      b.x += ((e.x - b.x) * step) / gap
-      b.z += ((e.z - b.z) * step) / gap
-      return true
-    })
+    const damage = shoot(g, e, dt)
     if (due && (g.training || g.armor > damage)) {
       if (g.port.active) release(g, ++g.waveSeq)
       else {
@@ -261,4 +235,36 @@ export function combat(g: Game, dt: number) {
         )
     }
   }
+}
+
+export function shoot(g: Game, e: { x: number; z: number }, dt: number) {
+  const p = g.p
+  const range = distance(p, e)
+  const active = online(g, 'turret')
+  if (active) g.gun = Math.max(0, g.gun - dt)
+  if (
+    active &&
+    range <= C.shotRange &&
+    g.gun < 1e-8 &&
+    g.shots.length < C.maxShots
+  ) {
+    g.shots.push({
+      x: p.x + 8 * Math.sin(g.yaw),
+      z: p.z - 8 * Math.cos(g.yaw),
+    })
+    g.gun = C.shotDelay
+  }
+  let damage = 0
+  g.shots = g.shots.filter((b) => {
+    const gap = distance(b, e),
+      step = C.projectile * dt
+    if (gap <= step + 5) {
+      if (!g.ai.veil) damage += C.damage
+      return false
+    }
+    b.x += ((e.x - b.x) * step) / gap
+    b.z += ((e.z - b.z) * step) / gap
+    return true
+  })
+  return damage
 }

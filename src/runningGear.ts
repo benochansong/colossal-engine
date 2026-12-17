@@ -50,10 +50,15 @@ function pad(g: Game, p: Point): Pad {
   return {
     x: p.x,
     z: p.z,
-    y: height(p.x, p.z, g.port.active ? 'port' : g.training),
+    y: height(
+      p.x,
+      p.z,
+      g.north.active ? 'north' : g.port.active ? 'port' : g.training,
+    ),
   }
 }
 function safe(p: Point, g: Game) {
+  if (g.north.active) return true
   if (g.port.active) {
     const edge = portHit(g, p)
     return !edge || Math.hypot(edge.x, edge.z) <= 14
@@ -81,7 +86,11 @@ function rest(g: Game, p: Point, yaw: number, s: number, row: number) {
 }
 export function settle(g: Game) {
   const a = g.gear
-  a.body = height(g.p.x, g.p.z, g.port.active ? 'port' : g.training)
+  a.body = height(
+    g.p.x,
+    g.p.z,
+    g.north.active ? 'north' : g.port.active ? 'port' : g.training,
+  )
   a.feet = []
   for (const side of [-1, 1])
     for (const row of [-1, 0, 1]) {
@@ -105,11 +114,13 @@ export function resistance(g: Game, dt: number, rough: number, water = 1) {
   let sum = 0,
     n = 0
   const sample = (p: Point) => {
-    const surface = g.port.active
-      ? pavement(p.x, p.z)
-      : g.training
-        ? 0
-        : road(p.x, p.z)
+    const surface = g.north.active
+      ? 0
+      : g.port.active
+        ? pavement(p.x, p.z)
+        : g.training
+          ? 0
+          : road(p.x, p.z)
     sum += surface === 3 ? water : surface === 2 ? rough : grip[surface]
     n++
   }
@@ -182,7 +193,7 @@ function launch(g: Game) {
         height(
           f.x + ((f.to.x - f.x) * j) / 10,
           f.z + ((f.to.z - f.z) * j) / 10,
-          g.port.active ? 'port' : g.training,
+          g.north.active ? 'north' : g.port.active ? 'port' : g.training,
         ),
       )
     f.lift = peak - Math.min(f.y, f.to.y) + 1.15
@@ -225,7 +236,11 @@ export function gait(g: Game, dt: number) {
         f.x = f.from.x + (f.to.x - f.from.x) * u
         f.z = f.from.z + (f.to.z - f.from.z) * u
         f.y = Math.max(
-          height(f.x, f.z, g.port.active ? 'port' : g.training),
+          height(
+            f.x,
+            f.z,
+            g.north.active ? 'north' : g.port.active ? 'port' : g.training,
+          ),
           f.from.y + (f.to.y - f.from.y) * u + Math.sin(Math.PI * t) * f.lift,
         )
         if (t === 1) {

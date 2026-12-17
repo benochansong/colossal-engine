@@ -18,7 +18,11 @@ export function tracks(scene: T.Scene) {
     gear: Game['gear'] | undefined
   return (g: Game, belt: T.InstancedMesh, wheels: T.Group[]) => {
     const height = (x: number, z: number) =>
-      ground(x, z, g.port.active ? 'port' : g.training)
+      ground(
+        x,
+        z,
+        g.north.active ? 'north' : g.port.active ? 'port' : g.training,
+      )
     if (gear !== g.gear) {
       gear = g.gear
       marks.material.color.setHex(g.port.active ? 0x325465 : 0xc69f77)

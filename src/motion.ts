@@ -1,3 +1,4 @@
+import { northHit, outer } from './ring.ts'
 import { elevation, portHit, progress } from './port.ts'
 import { C, clamp, piers, obstacles, type Point } from './config.ts'
 import { drives, chassis } from './config.ts'
@@ -9,8 +10,9 @@ import type { Game } from './state.ts'
 export function height(
   x: number,
   z: number,
-  training: boolean | 'port' = false,
+  training: boolean | 'port' | 'north' = false,
 ) {
+  if (training === 'north') return 0
   if (training === 'port') return elevation(x, z)
   const curve = (v: number) =>
     Math.abs(v) < 1 ? 0.5 + 0.5 * Math.cos(v * Math.PI) : 0
@@ -22,7 +24,7 @@ export function height(
 export function contact(
   p: Point,
   yaw: number,
-  training: boolean | 'port' = false,
+  training: boolean | 'port' | 'north' = false,
 ) {
   const c = Math.cos(yaw),
     s = Math.sin(yaw),
@@ -173,7 +175,11 @@ export function drive(g: Game, keys: Set<string>, dt: number) {
     max = perf.speed * scale,
     min = -spec.reverse * scale
   const hitAt = (yaw: number) =>
-    g.port.active ? portHit(g, g.p) : penetration(g.p, yaw, g.enemy, spec.width)
+    g.north.active
+      ? northHit(g, g.p)
+      : g.port.active
+        ? portHit(g, g.p)
+        : penetration(g.p, yaw, g.enemy, spec.width)
   const opposite = g.speed * throttle < 0
   const rate = brake
     ? perf.brake
@@ -247,8 +253,10 @@ export function drive(g: Game, keys: Set<string>, dt: number) {
   g.turnRate = (g.yaw - old) / dt
   if (wheel) wheelStep(g, dt)
   if (leg) gait(g, dt)
+  if (g.north.active && g.north.open && z > -outer && g.p.z <= -outer)
+    g.north.passed = true
   if (g.port.active) progress(g, { x, z }, dt)
-  else if (!g.training) measure(g, { x, z }, dt)
+  else if (!g.north.active && !g.training) measure(g, { x, z }, dt)
   g.left += (g.actual + (g.turnRate * C.gauge) / 2) * dt
   g.right += (g.actual - (g.turnRate * C.gauge) / 2) * dt
   const pitch = C.tilt * clamp((g.actual - prev) / dt / C.brake, -1, 1)

@@ -1,10 +1,13 @@
 import { fresh, type Game } from './state.ts'
 import { returning, performanceOf, slot, summary } from './inventory.ts'
 import { refresh } from './power.ts'
-import { base, paths, type Route } from './port.ts'
+import { lift, base, paths, type Route } from './port.ts'
 import { mount } from './garage.ts'
 import { C, distance } from './config.ts'
 
+function record(g: Game) {
+  return { time: g.time, hp: g.hp, cost: g.cost, blocks: g.blocks }
+}
 const snapshots = new WeakMap<Game, Game>()
 export function enter(g: Game, first: string, prepare = () => {}) {
   if (
@@ -17,26 +20,32 @@ export function enter(g: Game, first: string, prepare = () => {}) {
   const next = fresh()
   next.port.active = true
   next.port.first = first
+  return transfer(g, next, prepare)
+}
+function transfer(g: Game, next: Game, prepare: () => void) {
+  const north = next.north.active
   Object.assign(
     next,
     structuredClone({
+      history: [...g.history, record(g)],
       deck: g.deck,
       collected: g.collected,
       cargo: g.cargo,
       side: g.side,
       hp: g.hp,
-      scrap: g.scrap + 15,
+      scrap: g.scrap + (north ? 20 : 15),
       circuits: g.circuits,
       mode: 'drive',
       p: base,
-      enemy: { x: 0, z: -300 },
-      armor: 180,
+      enemy: { x: 0, z: north ? 18 : -300 },
+      armor: north ? 1 : 180,
       salvaged: true,
     }),
   )
   next.cargo.panel = 'closed'
   next.cargo.pending = ''
   refresh(next, structuredClone(g.bus.settings))
+  next.bus.tone = next.bus.notification = ''
   mount(next, g.kind)
   prepare()
   snapshots.set(g, structuredClone(next))
@@ -67,9 +76,7 @@ export function results(g: Game) {
   const h = g.port,
     p = h.route && paths[h.route]
   return [
-    g.mode === 'won'
-      ? '북부 승강장 도착　 /　다음 지역 · 북부 집수탑'
-      : '방류로 코어가 파괴되었습니다.',
+    g.mode === 'won' ? '북부 승강장 도착' : '방류로 코어가 파괴되었습니다.',
     (p ? p.name : '미선택') +
       '　' +
       h.meters.toFixed(1) +
@@ -84,4 +91,33 @@ export function results(g: Game) {
     '잔여 고철 ' + g.scrap + ' · 회로 ' + g.circuits,
     summary(g),
   ].join('\n')
+}
+
+export function ascend(g: Game, prepare = () => {}) {
+  if (
+    g.mode !== 'won' ||
+    !g.port.active ||
+    !g.port.merged ||
+    !g.hp ||
+    !returning(g) ||
+    distance(g.p, lift) > 25
+  )
+    return false
+  const next = fresh()
+  next.north.active = true
+  next.north.previous = g.port.first + '\n' + results(g)
+  next.north.route = g.port.route ? paths[g.port.route].name : ''
+  return transfer(g, next, prepare)
+}
+export function retryNorth(g: Game) {
+  const saved = snapshots.get(g)
+  if (
+    !saved?.north.active ||
+    !g.north.active ||
+    g.mode !== 'lost' ||
+    saved.cargo.run !== g.cargo.run
+  )
+    return false
+  Object.assign(g, structuredClone(saved))
+  return true
 }

@@ -117,7 +117,7 @@ export function cargoUI(g: Game, clear: () => void) {
           ? '정차 완료 · 관리 시작을 누르면 시간이 멈춥니다.'
           : !c.keys.length
             ? '톱니 구동기 회수 후 정차하면 관리 가능'
-            : g.port.active && g.engaged && g.armor
+            : (g.port.active || g.north.active) && g.engaged && g.armor
               ? '교전 중에는 열람만 가능'
               : '정차하면 교체·분해 가능',
     )

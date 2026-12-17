@@ -83,7 +83,12 @@ function axle(frame: T.Group, s: number, z: number) {
   const spring = beam(frame, 0.7)
   return (g: Game, i: number) => {
     const pt = frame.localToWorld(new vec(7 * s, 0, z))
-    pt.y = height(pt.x, pt.z, g.port.active ? 'port' : g.training) + k.tire
+    pt.y =
+      height(
+        pt.x,
+        pt.z,
+        g.north.active ? 'north' : g.port.active ? 'port' : g.training,
+      ) + k.tire
     pivot.position.y = frame.worldToLocal(pt).y
     const speed = clamp(Math.abs(g.actual) / 16, 0, 1)
     pivot.rotation.y =

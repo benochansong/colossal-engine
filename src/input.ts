@@ -27,6 +27,11 @@ export function input(
   window.addEventListener('blur', clear)
   document.addEventListener('visibilitychange', clear)
   window.addEventListener('keydown', (e) => {
+    if (g.mode === 'ending') {
+      e.preventDefault()
+      if (!e.repeat) act(e.code)
+      return
+    }
     if (g.cargo.panel === 'manage') {
       keys.clear()
       view.drag = false

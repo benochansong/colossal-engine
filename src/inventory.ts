@@ -62,6 +62,7 @@ export const owned = (g: Game, id: string) =>
       i.id === id && i.state !== '분해' && i.key.startsWith(g.cargo.run + ':'),
   )
 export function returning(g: Game) {
+  if (g.north.active) return false
   const kind = g.port.active ? 'float' : 'boost'
   const k = key(g, g.port.active ? 'keeper' : 'saw', kind)
   return (
@@ -77,7 +78,14 @@ export function returning(g: Game) {
   )
 }
 export function available(g: Game) {
-  if (!live(g) || !g.engaged || g.foe !== 'saw' || g.armor || g.trial.next)
+  if (
+    g.north.active ||
+    !live(g) ||
+    !g.engaged ||
+    g.foe !== 'saw' ||
+    g.armor ||
+    g.trial.next
+  )
     return []
   const sources = g.port.active
     ? [
@@ -142,7 +150,9 @@ export function stopped(g: Game) {
   )
 }
 export const canManage = (g: Game) =>
-  live(g) && (returning(g) || (g.port.active && !g.engaged)) && stopped(g)
+  live(g) &&
+  (returning(g) || ((g.port.active || g.north.active) && !g.engaged)) &&
+  stopped(g)
 export function closeCargo(g: Game) {
   g.cargo.panel = 'closed'
   g.cargo.pending = ''
