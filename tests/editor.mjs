@@ -1,3 +1,4 @@
+import { launch } from './launch.mjs'
 import { chromium } from 'playwright-core'
 import { createServer } from 'vite'
 import assert from 'node:assert/strict'
@@ -170,7 +171,7 @@ try {
     await frame()
     assert.equal((await state()).scrap, 25)
     await click('home')
-    await click('start')
+    await launch(p, 'start')
     assert.equal((await state()).scrap, 0)
     await key('b')
     assert.equal((await state()).mode, 'drive')

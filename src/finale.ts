@@ -123,7 +123,7 @@ export function capture(g: Game, dt: number) {
 }
 export function finish(g: Game) {
   if (g.mode !== 'ending') return
-  g.north.rewards = ['온실용 집수 장치', '다음 원정 설계도']
+  g.north.rewards = ['온실용 집수 장치', '온실 호송형 설계도']
   g.mode = 'won'
 }
 export function finalTick(g: Game, dt: number) {

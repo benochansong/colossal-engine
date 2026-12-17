@@ -12,7 +12,8 @@ import { ui } from './ui.ts'
 import { audio } from './audio.ts'
 
 import { mount } from './garage.ts'
-function boot() {
+import { persistence } from './persistence.ts'
+async function boot() {
   const announce = radio(),
     g = fresh(),
     sound = audio()
@@ -60,8 +61,22 @@ function boot() {
     scene.prepare,
     scene.prepareNorth,
   )
+  const saves = persistence(
+    g,
+    hud.prefs,
+    control.clear,
+    () => {
+      control.reset()
+      if (g.north.active) control.view.zoom = control.view.distance = 48
+      if (g.port.active) control.view.zoom = control.view.distance = 54
+      sound.start()
+    },
+    scene.prepare,
+    scene.prepareNorth,
+  )
   const clock = fixedClock(() => {
     tick(g, control.keys, C.step)
+    saves.afterTick()
     if (g.mode === 'ending') control.keys.clear()
   })
   function advance(dt: number) {
@@ -74,9 +89,16 @@ function boot() {
   }
   // Development-only deterministic clock for browser integration tests.
   const testing = import.meta.env.DEV && location.search === '?test'
+  await saves.ready
   if (testing)
     Object.assign(window, {
-      simulation: { g, advance, view: control.view, camera: scene.camera },
+      simulation: {
+        vault: saves.vault,
+        g,
+        advance,
+        view: control.view,
+        camera: scene.camera,
+      },
     })
   function frame(now: number) {
     const dt = last ? Math.min(0.1, (now - last) / 1000) : 0
@@ -84,6 +106,7 @@ function boot() {
     if (!testing) advance(dt)
     scene.draw(g, control, dt, hud.prefs.shake, hud.prefs.low)
     hud.update(scene.marker)
+    saves.update()
     announce(g, hud.prefs.sound)
     sound.update(
       hud.prefs.sound &&

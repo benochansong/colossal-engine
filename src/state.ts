@@ -23,6 +23,8 @@ import { createPower } from './power.ts'
 export function fresh() {
   const deck = initial()
   return {
+    garden: false,
+    departed: false,
     port: port(),
     north: north(),
     cost: 0,

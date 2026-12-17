@@ -1,3 +1,4 @@
+import { launch } from './launch.mjs'
 import { createServer } from 'vite'
 import { chromium } from 'playwright-core'
 import assert from 'node:assert/strict'
@@ -69,7 +70,7 @@ try {
   for (const [i, side] of [-1, 1, 0, 1].entries()) {
     const width = i === 1 ? 1920 : 1280
     await p.setViewportSize({ width, height: (width * 9) / 16 })
-    await p.click(i ? '#restart' : '#start')
+    await launch(p, i ? 'restart' : 'start')
     const fresh = await read()
     assert.deepEqual(
       [fresh.time, fresh.scrap, fresh.deck.length, fresh.side, fresh.practice],
@@ -189,7 +190,7 @@ try {
     await p.setViewportSize({ width, height: (width * 9) / 16 })
     await p.reload()
     await p.waitForFunction(() => window.simulation)
-    await p.click('#start')
+    await launch(p)
     const capture = async (name) => {
       await p.evaluate(
         () =>
@@ -297,7 +298,7 @@ try {
       assert.equal(next.engaged, false)
     }
     for (const both of [true, false]) {
-      await click(both ? 'start' : 'restart')
+      await launch(p, both ? 'start' : 'restart')
       const start = await read()
       assert.deepEqual(
         [

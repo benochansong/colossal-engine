@@ -1323,3 +1323,150 @@ button:disabled {
   background: #102933ca;
   color: white;
 }
+#title section {
+  max-height: 97vh;
+  overflow: auto;
+  padding: 1vh 1vw 2vh 0;
+}
+#title p {
+  margin-bottom: 2vh;
+}
+#continueRun,
+#recent,
+#gardenRow {
+  display: block;
+  margin-bottom: 1.4vh;
+}
+#continueRun {
+  background: #102f38;
+  color: #fff9eb;
+  border-left: 0.35em solid #68f8e1;
+  text-align: left;
+  white-space: pre-line;
+  line-height: 1.55;
+  font-size: min(1.14vw, 2.1vh);
+  padding: 0.7em 1.3em;
+}
+#continueRun::first-line {
+  color: var(--aqua);
+  font-size: 1.14em;
+}
+#continueRun:hover,
+.archives button:hover {
+  background: #235465;
+  color: white;
+}
+#gardenRow {
+  font-weight: 800;
+}
+.archives {
+  display: flex;
+  gap: 0.7em;
+  margin-top: 2vh;
+}
+.archives button,
+#recent {
+  font-size: min(1.2vw, 2.3vh);
+  background: #fff9ebe6;
+  padding: 0.45em 1em;
+  border: 2px solid var(--ink);
+}
+#archive {
+  width: min(94vw, 40rem);
+  max-height: 90vh;
+  padding: 1.6em;
+  background: #102f38;
+  color: white;
+  border: 1px solid #689591;
+  box-shadow: 0 14px 60px #02111580;
+}
+#archive::backdrop {
+  background: #06191ec9;
+}
+#archive header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  color: var(--aqua);
+  font-size: 1.3em;
+}
+#archive p,
+#archive small,
+#safePlace {
+  display: block;
+  line-height: 1.65;
+  white-space: pre-line;
+}
+#archive small {
+  color: #bad5dc;
+  margin: 0.45em 0;
+}
+#archive article {
+  background: #1b4049;
+  padding: 1em;
+  margin-top: 0.8em;
+  border-left: 3px solid var(--gold);
+}
+#archive button,
+#archive input {
+  font: inherit;
+  font-weight: 750;
+  margin: 0.55em 0.55em 0 0;
+  padding: 0.6em 0.85em;
+}
+#archive header button,
+#decline {
+  font-size: 0.85em;
+  color: white;
+  background: #34515b;
+}
+.miniDeck {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.25em;
+  margin: 0.7em 0;
+}
+.miniDeck span {
+  padding: 0.6em;
+  background: #0a2631;
+  color: var(--aqua);
+  font-size: 0.85em;
+}
+#saveState {
+  position: fixed;
+  bottom: 7vh;
+  right: 2vw;
+  z-index: 12;
+  font-size: 0.84em;
+  max-width: 29em;
+  background: #0d3039;
+  color: var(--aqua);
+  border-left: 0.3em solid;
+}
+#saveMenu,
+#expedition {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.35em;
+}
+#safePlace,
+#register,
+#exitNote {
+  grid-column: 1/-1;
+}
+#pause section button,
+#end section button {
+  padding: 0.58em 0.85em;
+  margin-top: 0.35em;
+}
+#build footer {
+  padding-inline: 2vw;
+  gap: 0.6em;
+}
+#build footer button {
+  padding-inline: 0.85em;
+  white-space: nowrap;
+}
+#build #cost {
+  white-space: normal;
+}

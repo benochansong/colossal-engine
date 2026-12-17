@@ -1,3 +1,4 @@
+import { launch } from './launch.mjs'
 import { northernRun } from './north.mjs'
 const final = process.argv.includes('--north')
 import { pilot } from './pilot.mjs'
@@ -43,7 +44,7 @@ try {
       await p.screenshot({ path: 'dist/' + n + width + '.jpg', quality: 90 })
     }
     await p.setViewportSize({ width, height: (width * 9) / 16 })
-    await click(width === 1280 ? 'start' : 'restart')
+    await launch(p, width === 1280 ? 'start' : 'restart')
     assert.equal((await read()).cargo.items.length, 0)
     await pilot(p, 'yard')
     await hold('Space', 2.5)

@@ -39,10 +39,12 @@ export type Prize = {
   kind: Special
   state: '장착' | '보관' | '분해'
 }
-let sortie = 0
+
 export function inventory() {
   return {
-    run: ++sortie,
+    run: Array.from(crypto.getRandomValues(new Uint8Array(16)), (v) =>
+      v.toString(16).padStart(2, '0'),
+    ).join(''),
     items: [] as Prize[],
     keys: [] as string[],
     scrap: 0,

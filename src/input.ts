@@ -27,6 +27,7 @@ export function input(
   window.addEventListener('blur', clear)
   document.addEventListener('visibilitychange', clear)
   window.addEventListener('keydown', (e) => {
+    if (document.getElementById('archive')?.hasAttribute('open')) return
     if (g.mode === 'ending') {
       e.preventDefault()
       if (!e.repeat) act(e.code)
@@ -122,7 +123,7 @@ export function input(
   window.addEventListener(
     'wheel',
     (e) => {
-      if ((e.target as HTMLElement)?.closest?.('#panel,#cargo')) return
+      if ((e.target as HTMLElement)?.closest?.('#panel,#cargo,#archive')) return
       e.preventDefault()
       if (g.mode === 'drive' || g.mode === 'preview')
         view.zoom = clamp(view.zoom + e.deltaY * 0.035, C.zoomMin, C.zoomMax)

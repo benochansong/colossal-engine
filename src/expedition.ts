@@ -9,6 +9,12 @@ function record(g: Game) {
   return { time: g.time, hp: g.hp, cost: g.cost, blocks: g.blocks }
 }
 const snapshots = new WeakMap<Game, Game>()
+export function rememberEntrance(g: Game, entry: Game) {
+  snapshots.set(g, structuredClone(entry))
+}
+export function entrance(g: Game) {
+  return snapshots.get(g)
+}
 export function enter(g: Game, first: string, prepare = () => {}) {
   if (
     g.mode !== 'won' ||
@@ -27,6 +33,7 @@ function transfer(g: Game, next: Game, prepare: () => void) {
   Object.assign(
     next,
     structuredClone({
+      garden: g.garden,
       history: [...g.history, record(g)],
       deck: g.deck,
       collected: g.collected,

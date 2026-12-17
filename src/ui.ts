@@ -36,7 +36,7 @@ export function ui(
   prepare: () => void,
   prepareNorth: () => void,
 ) {
-  const prefs = { shake: true, sound: true, low: false }
+  const prefs = { shake: true, sound: true, low: false, garden: false }
   el('ascend').onclick = () => {
     try {
       if (ascend(g, prepareNorth)) reset()
@@ -118,12 +118,9 @@ export function ui(
     el('expedition').hidden = g.training
     el('retryPort').hidden = !h.active
     el('nextRegion').hidden = h.active || g.mode !== 'won' || !returning(g)
-    if (h.active) label('resultName', '02　닫힌 수문')
-    if (g.mode === 'drive')
-      label(
-        'exitNote',
-        '제목으로 돌아가거나 창을 닫으면 원정 기록이 사라집니다.',
-      )
+    if (!n.active && !g.training)
+      label('resultName', h.active ? '02　닫힌 수문' : '01　소금길의 통행료')
+
     el('drive').classList.toggle('dueling', g.training)
     updateHealth()
     for (const id of [

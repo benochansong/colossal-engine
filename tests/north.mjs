@@ -202,6 +202,20 @@ export async function northernRun(p, kind) {
   assert.equal((await read()).mode, 'won')
   assert.equal((await read()).north.rewards.length, 2)
   await shot('result')
+  const saved = await p.evaluate(async () => {
+    const v = simulation.vault
+    await v.flush()
+    return {
+      error: v.error,
+      completed: v.saved?.profile.completed.length,
+      run: v.saved?.run?.latest.point ?? null,
+    }
+  })
+  assert.deepEqual(saved, {
+    error: '',
+    completed: ['track', 'wheel', 'leg'].indexOf(kind) + 1,
+    run: null,
+  })
   console.log(
     kind,
     'gate',

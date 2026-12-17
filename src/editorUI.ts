@@ -174,7 +174,7 @@ export function editorUI(g: Game) {
             : e.op
               ? '목적 칸을 선택하세요'
               : 'Esc로 선택 해제 또는 취소'
-    const why = hover?.reason || e.message
+    const why = hover?.reason || e.message || current.reason
     const fix = !why
       ? ''
       : e.free

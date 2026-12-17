@@ -94,6 +94,7 @@ export function ruins(scene: T.Scene) {
   }
   part(station, iron, 0, 13, 0, 0.3, 0.3, 11)
   batch(station)
+  const piles = new Map<string, T.Group>()
   for (const p of sites.filter((s) => s.small)) {
     const pile = group(world, p.x, 0, p.z)
     for (let j = 0; j < 6; j++)
@@ -108,11 +109,13 @@ export function ruins(scene: T.Scene) {
         3.5,
       ).rotation.y = j * 1.7
     batch(pile)
+    piles.set('salt:' + p.id, pile)
   }
   const marker = group(world)
   ring(marker, -0xffbd50, 0.2, 1, 0.017)
   const scrap = part(world, orange, 0, 0, 0, 2, 1, 1.6)
   return (g: Game) => {
+    for (const [id, pile] of piles) pile.visible = !g.collected.includes(id)
     world.visible = g.salvaged && !g.practice && !g.training
     const next = nearest(g, 'guide')
     marker.visible = !!next && !g.engaged

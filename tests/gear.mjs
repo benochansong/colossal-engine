@@ -1,3 +1,4 @@
+import { launch } from './launch.mjs'
 import { pilot as navigate } from './pilot.mjs'
 import { chromium } from 'playwright-core'
 import { createServer } from 'vite'
@@ -48,7 +49,7 @@ try {
   }
   const init = async () => {
     await p.goto(server.resolvedUrls.local[0] + '?test')
-    await click('start')
+    await launch(p, 'start')
   }
   async function select(key) {
     await press('g')
@@ -110,7 +111,7 @@ try {
       await click('install')
       await select('leg')
       await click('home')
-      await click('start')
+      await launch(p, 'start')
       assert.equal((await read()).kind, 'track')
     }
   }
@@ -148,7 +149,7 @@ try {
     const result = await read()
     console.log('home', key, result.p, result.mode)
     assert.equal(result.mode, 'won')
-    await click('restart')
+    await launch(p, 'restart')
     assert.equal((await read()).kind, key)
   }
   assert.deepEqual(errors, [])

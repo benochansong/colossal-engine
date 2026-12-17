@@ -28,6 +28,32 @@ export function renderer(canvas: HTMLCanvasElement) {
   const landscape = world(salt, scene),
     ship = fortress(scene),
     enemy = enemyView(salt, gl)
+  const collector = group(ship.deck, 0, 12.15, 0)
+  ring(collector, 0xd59b46, 0.05, 1.75, 0.24)
+  part(
+    collector,
+    0x326259,
+    0,
+    0,
+    0,
+    3.45,
+    0.25,
+    3.45,
+    new T.CylinderGeometry(0.5, 0.4, 1, 20),
+  )
+  part(collector, 0x62a72c, 0, 0.69, 0, 0.13, 1.45, 0.13)
+  for (const s of [-1, 1])
+    part(
+      collector,
+      0xa8da3e,
+      s * 0.56,
+      1.52,
+      0,
+      1.5,
+      0.38,
+      0.89,
+      new T.SphereGeometry(0.5),
+    ).rotation.z = s * 0.49
   const drawCargo = cargoView(salt, ship, gl),
     layout = moduleView(ship),
     drawRuins = ruins(salt)
@@ -158,6 +184,7 @@ export function renderer(canvas: HTMLCanvasElement) {
     )
     ship.deck.rotation.set(build ? 0 : g.nod, 0, build ? 0 : g.lean)
     animate(g)
+    collector.visible = g.garden
     drawCargo(g)
     const side = layout(g)
     arc.visible = !!side && (build || online(g, 'shield'))

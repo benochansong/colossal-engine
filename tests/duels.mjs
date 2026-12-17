@@ -1,3 +1,4 @@
+import { launch } from './launch.mjs'
 import { chromium } from 'playwright-core'
 import { createServer } from 'vite'
 import assert from 'node:assert/strict'
@@ -173,7 +174,7 @@ try {
   await wait(60)
   assert.equal((await state()).mode, 'lost')
   await click('toTitle')
-  await click('start')
+  await launch(p, 'start')
   const g = await state()
   assert.ok(!g.training && !g.engaged && !g.ai.marked && !g.scrap && !g.ai.fail)
   assert.deepEqual(errors, [])
