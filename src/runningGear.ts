@@ -87,13 +87,14 @@ export function settle(g: Game) {
       })
     }
 }
-export function resistance(g: Game, dt: number) {
+export function resistance(g: Game, dt: number, rough: number) {
   const a = g.gear,
     grip = drives[g.kind].grip
   let sum = 0,
     n = 0
   const sample = (p: Point) => {
-    sum += grip[g.training ? 0 : road(p.x, p.z)]
+    const surface = g.training ? 0 : road(p.x, p.z)
+    sum += surface === 2 ? rough : grip[surface]
     n++
   }
   if (g.kind === 'leg') {

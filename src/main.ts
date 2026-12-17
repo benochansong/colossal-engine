@@ -49,6 +49,7 @@ function boot() {
       sound.start()
     },
     control.reset,
+    control.clear,
   )
   const clock = fixedClock(() => tick(g, control.keys, C.step))
   function advance(dt: number) {
@@ -72,7 +73,9 @@ function boot() {
     scene.draw(g, control, dt, hud.prefs.shake)
     hud.update(scene.marker)
     sound.update(
-      hud.prefs.sound && (g.mode === 'drive' || g.mode === 'preview'),
+      hud.prefs.sound &&
+        g.cargo.panel !== 'manage' &&
+        (g.mode === 'drive' || g.mode === 'preview'),
       Math.abs(g.actual) + Math.abs(g.turnRate) * 4,
       g.cue || g.bus.tone || (g.landed ? 'step' : ''),
       g.mode === 'preview',

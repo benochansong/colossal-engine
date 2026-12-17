@@ -7,11 +7,12 @@ import { fighting, tell, type Game } from './state.ts'
 import { request, serviceTick, stopService } from './service.ts'
 import { combat } from './combat.ts'
 import { close, openDeck, editorKey } from './assembly.ts'
+import { returning, toggleCargo, closeCargo } from './inventory.ts'
 export function target(g: Game): [Point, string, number] {
   if (g.training) return [g.enemy, '모의 교전', C.shotRange]
   if (!g.salvaged) return [C.yard, '폐차장 · 고철 회수', C.yardRange]
   if (!g.side) return [g.p, '방어막 설치', 0]
-  if (g.drive) return [C.tower, '집수탑으로 귀환', C.finish]
+  if (returning(g)) return [C.tower, '집수탑으로 귀환', C.finish]
   if (!g.armor) return [g.enemy, '보조 구동기 회수', C.lootRange]
   return [
     g.enemy,
@@ -20,6 +21,16 @@ export function target(g: Game): [Point, string, number] {
   ]
 }
 export function action(g: Game, key: string) {
+  if (g.cargo.panel !== 'closed') {
+    if (key === 'Escape' && g.cargo.pending) {
+      g.cargo.pending = ''
+      return
+    }
+    if (key === 'Escape' || key === 'KeyI') return closeCargo(g)
+    if (g.cargo.panel === 'read' && key === 'KeyE') manual(g)
+    return
+  }
+  if (key === 'KeyI') return toggleCargo(g)
   if (g.training && g.mode === 'drive') {
     if (g.ready && key !== 'Escape') return
     if (key === 'KeyG' || key === 'KeyB')
@@ -66,7 +77,7 @@ export function action(g: Game, key: string) {
   if (key === 'KeyE') manual(g)
 }
 export function tick(g: Game, keys: Set<string>, dt: number) {
-  if (g.mode !== 'drive') return
+  if (g.mode !== 'drive' || g.cargo.panel === 'manage') return
   if (g.ready > 0) {
     g.ready = Math.max(0, g.ready - dt)
     if (g.ready < 1e-8) g.ready = 0
@@ -80,9 +91,10 @@ export function tick(g: Game, keys: Set<string>, dt: number) {
   const wasReduced = g.bus.reduced > 0
   g.rewardTime -= dt
   combat(g, dt)
-  if (g.mode !== 'drive') return
-  if (g.drive && distance(g.p, C.tower) <= C.finish) {
+  if (g.mode !== 'drive') return closeCargo(g)
+  if (returning(g) && distance(g.p, C.tower) <= C.finish) {
     g.mode = 'won'
+    closeCargo(g)
     stopService(g)
     return
   }

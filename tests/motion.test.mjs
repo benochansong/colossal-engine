@@ -5,10 +5,18 @@ import assert from 'node:assert/strict'
 import { PerspectiveCamera, Vector3 } from 'three'
 import { C, distance } from '../src/config.ts'
 import { fresh } from '../src/state.ts'
-import { tick } from '../src/mission.ts'
+import { action, tick } from '../src/mission.ts'
 import { contact, drive, fixedClock, penetration } from '../src/motion.ts'
 import { covered } from '../src/combat.ts'
 import { follow } from '../src/camera.ts'
+function equip(g) {
+  const foe = g.enemy
+  g.enemy = { x: g.p.x + 26, z: g.p.z }
+  g.engaged = true
+  g.armor = 0
+  action(g, 'KeyE')
+  g.enemy = foe
+}
 const game = () => ({ ...fresh(), mode: 'drive' })
 function run(g, keys, frames) {
   const set = new Set(keys.split(' '))
@@ -49,7 +57,7 @@ test('상한과 제동, 동시 입력과 반대 방향', () => {
   assert.equal(g.speed, -5)
   run(g, 'KeyW', 60)
   assert.equal(g.speed, 0)
-  g.drive = true
+  equip(g)
   run(g, 'KeyW', 300)
   assert.equal(g.speed, 13)
   g.repair = 1
@@ -57,7 +65,7 @@ test('상한과 제동, 동시 입력과 반대 방향', () => {
   assert.equal(g.speed, 6.5)
   run(g, 'KeyS', 200)
   assert.equal(g.speed, -2.5)
-  g.drive = false
+  g.cargo.items[0].state = '보관'
   run(g, 'KeyW', 200)
   assert.equal(g.speed, 5)
 })
@@ -134,7 +142,7 @@ test('둔덕과 카메라 독립 방어 판정, 충격 주기', () => {
 })
 test('교각 직진, 대각선 접촉과 후진, 13m/s 관통 방지', () => {
   const g = game()
-  g.drive = true
+  equip(g)
   g.p = { x: 43, z: 205 }
   run(g, 'KeyW', 500)
   assert.ok(g.p.z < 130)

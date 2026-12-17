@@ -1,5 +1,6 @@
 import { C, clamp, piers, obstacles, type Point } from './config.ts'
 import { drives, chassis } from './config.ts'
+import { performanceOf, slot } from './inventory.ts'
 import { measure, slab } from './course.ts'
 import { resistance, gait, wheelStep } from './runningGear.ts'
 import type { Game } from './state.ts'
@@ -156,15 +157,14 @@ export function drive(g: Game, keys: Set<string>, dt: number) {
     a = g.gear,
     wheel = g.kind === 'wheel',
     leg = g.kind === 'leg'
-  const scale = resistance(g, dt) * (g.repair > 0 ? 0.5 : 1),
-    max = (spec.speed + (g.drive ? C.boost - C.speed : 0)) * scale,
+  const perf = performanceOf(g.kind, slot(g)?.kind)
+  const scale = resistance(g, dt, perf.rough) * (g.repair > 0 ? 0.5 : 1),
+    max = perf.speed * scale,
     min = -spec.reverse * scale
   const hitAt = (yaw: number) => penetration(g.p, yaw, g.enemy, spec.width)
   const opposite = g.speed * throttle < 0
   const rate = brake
-    ? leg
-      ? 32
-      : C.brake
+    ? perf.brake
     : opposite
       ? C.counter
       : !throttle

@@ -31,7 +31,12 @@ test('세 구동계 속도 상한, 후진 조향, 제동, 고정 프레임 간�
       for (let j = 0; j < fps * 10; j++) clock.advance(1 / fps)
       d.push(distance(g.p, C.start))
       close(g.actual, [10, 16, 8][i])
-      g.drive = true
+      const foe = g.enemy
+      g.enemy = { x: g.p.x + 26, z: g.p.z }
+      g.engaged = true
+      g.armor = 0
+      action(g, 'KeyE')
+      g.enemy = foe
       run(g, 'KeyW', 120)
       close(g.actual, [13, 19, 11][i])
       g.manualId = 'base-core'

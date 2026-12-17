@@ -1,11 +1,30 @@
-import { course as c, clamp, drives, type Drive, type Point } from './config.ts'
+import {
+  course as c,
+  rubble as r,
+  clamp,
+  drives,
+  type Drive,
+  type Point,
+} from './config.ts'
 import { tell, type Game } from './state.ts'
 export function road(x: number, z: number) {
+  if (Math.abs(x - r.x) <= r.w && Math.abs(z - r.z) <= r.l) return 2
   if (Math.abs(z - c.z) > c.half || x < 90 || x >= 246) return 0
   return x < 160 ? 1 : 2
 }
 export function slab(x: number, z: number) {
   if (x >= 244 || road(x, z) !== 2) return 0
+  if (x < 0) {
+    const u = (z - r.z + r.l) % 12
+    return (
+      0.5 *
+      Math.min(
+        clamp(u / 2, 0, 1),
+        clamp((10 - u) / 2, 0, 1),
+        clamp((r.w - Math.abs(x - r.x)) / 2, 0, 1),
+      )
+    )
+  }
   const u = (x - 160) % 12
   return (
     Math.min(

@@ -61,6 +61,7 @@
         <small id="missionName">01　소금길의 통행료</small
         ><strong id="task"></strong>
         <div id="scrap"></div>
+        <button id="bag">◇　I　부품</button>
       </div>
       <div id="enemy" class="box center"></div>
       <div id="advice" class="center" hidden></div>
@@ -73,6 +74,44 @@
       <div id="trial" class="center" hidden></div>
       <div id="controls" class="center"></div>
     </main>
+    <aside id="cargo" hidden>
+      <section id="locker">
+        <header>
+          <strong id="bagTitle"></strong><small id="wallet"></small
+          ><button class="sub" id="hideBag">I　닫기 ×</button>
+        </header>
+        <div id="shelves">
+          <div>
+            <b>후방 특수 슬롯　 /　1</b>
+            <div id="worn"></div>
+            <b>보관함</b>
+            <div id="stock"></div>
+          </div>
+          <div id="detail">
+            <canvas id="partModel" width="576" height="288"></canvas>
+            <strong id="partName"></strong>
+            <p id="partInfo"></p>
+            <div id="compare"></div>
+            <small id="yield"></small>
+            <div id="partActions">
+              <button id="wear"></button
+              ><button class="sub" id="reclaim">분해</button>
+            </div>
+          </div>
+          <div id="emptyBag"></div>
+        </div>
+        <div id="bagStatus">
+          <span id="lockReason"></span
+          ><button id="manageParts">관리 시작</button>
+        </div>
+      </section>
+      <dialog id="verify">
+        <strong id="destroyName"></strong>
+        <p id="destroyInfo"></p>
+        <button class="sub" id="keep" autofocus>취소</button>
+        <button id="destroy">분해 확정</button>
+      </dialog>
+    </aside>
     <main id="preview" hidden>
       <div class="box left">
         <small>새벽호　 /　자유 설계</small><strong>설계 미리보기</strong>

@@ -1047,3 +1047,189 @@ button:disabled {
 .dueling #advice {
   font-size: min(1vw, 1.79vh);
 }
+
+#bag {
+  margin-top: 0.55em;
+  background: #254957;
+  color: var(--aqua);
+  padding: 0.38em 0.75em;
+  font-size: 0.92em;
+}
+#bag:hover {
+  background: #36606b;
+}
+#cargo {
+  position: fixed;
+  inset: 0;
+  z-index: 8;
+  background: transparent;
+  font-size: min(0.96vw, 1.7vh);
+  pointer-events: none;
+}
+#locker {
+  pointer-events: auto;
+  position: absolute;
+  right: 2vw;
+  top: 27vh;
+  width: 46em;
+  background: #102933fa;
+  padding: 1.25em;
+  border-top: 0.24em solid var(--aqua);
+  box-shadow: 0 0.5em 2em #0b162751;
+  max-height: 62vh;
+  overflow: auto;
+}
+#cargo.managing {
+  background: #061b25b8;
+  pointer-events: auto;
+  font-size: min(1.16vw, 1.95vh);
+  display: grid;
+  place-items: center;
+}
+.managing #locker {
+  position: static;
+  width: 55em;
+  padding: 1.7em;
+  max-height: 94vh;
+}
+#locker header,
+#bagStatus,
+#partActions {
+  display: flex;
+  align-items: center;
+  gap: 0.75em;
+}
+#locker header strong {
+  margin-right: auto;
+  font-size: 1.38em;
+}
+#cargo button {
+  padding: 0.65em 1em;
+}
+#shelves {
+  display: grid;
+  grid-template-columns: 36% 1fr;
+  gap: 1.5em;
+  border-block: 1px solid #43616c;
+  margin: 1em 0;
+  padding: 1em 0;
+}
+#shelves > div:first-child {
+  color: var(--aqua);
+}
+#shelves > div:first-child div {
+  margin: 0.65em 0 1.2em;
+  color: #d7dddf;
+}
+#shelves > div:first-child button {
+  display: block;
+  width: 100%;
+  text-align: left;
+  background: #284854;
+  color: white;
+  margin: 0.45em 0;
+  border: 1px solid transparent;
+}
+#shelves > div:first-child button[aria-pressed='true'] {
+  color: var(--gold);
+  border-color: var(--gold);
+}
+#shelves > div:first-child button:hover {
+  background: #3c6472;
+}
+#emptyBag {
+  padding: 2em;
+  background: #193940;
+  line-height: 1.8;
+}
+#partModel {
+  position: static;
+  display: block;
+  width: 100%;
+  height: 11em;
+  object-fit: contain;
+  background: #1a3942;
+  margin-bottom: 0.7em;
+}
+.managing #partModel {
+  height: 14em;
+}
+#partInfo {
+  margin: 0.25em 0 0.7em;
+}
+#compare {
+  line-height: 1.66;
+  margin-bottom: 0.6em;
+}
+#compare div {
+  display: flex;
+  justify-content: space-between;
+  border-bottom: 1px solid #33505c;
+}
+#compare b {
+  color: var(--aqua);
+}
+#partActions {
+  margin-top: 0.85em;
+}
+#partActions button {
+  flex: 1;
+}
+#bagStatus {
+  justify-content: space-between;
+}
+#verify {
+  border: none;
+  border-top: 0.25em solid var(--gold);
+  background: #122f39;
+  color: white;
+  padding: 2em;
+}
+#verify::backdrop {
+  background: #061821ce;
+}
+#destroyInfo {
+  white-space: pre-line;
+  line-height: 1.65;
+}
+#destroy {
+  background: #fe823c;
+}
+#verify button:focus {
+  outline: 2px solid white;
+  outline-offset: 2px;
+}
+.inspecting #drive,
+.inspecting #service,
+.inspecting #energy {
+  pointer-events: none;
+}
+.inspecting #work,
+.inspecting #route,
+.inspecting #powerToast {
+  visibility: hidden;
+}
+.inspecting #controls {
+  opacity: 0.4;
+}
+.inspecting #energy #fault {
+  top: 3vh;
+  right: 24vw;
+}
+#end section {
+  max-height: 95vh;
+  overflow: auto;
+}
+
+#route {
+  white-space: pre-line;
+  max-width: 27vw;
+  width: max-content;
+}
+#fault {
+  top: 26vh;
+}
+#cargo:not(.managing) #partModel {
+  height: 9em;
+  object-fit: contain;
+}

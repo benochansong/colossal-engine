@@ -101,6 +101,7 @@ export function world(scene: T.Scene) {
         2,
       ).rotation.x = (height(x, z - 1) - height(x, z + 1)) / 2
   for (const o of obstacles) {
+    if (o.kind === 'wreck') continue
     const g = group(scene, o.x, 0, o.z)
     prop(g, o.kind, o.r)
     if (o.kind === 'tower') continue

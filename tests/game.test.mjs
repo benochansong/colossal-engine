@@ -101,9 +101,10 @@ test('조기 귀환 차단, 구동기 단일 회수', () => {
   run(g, 1)
   assert.equal(g.mode, 'drive')
   g.armor = 0
+  g.engaged = true
   g.enemy = { x: 26, z: -201 }
   action(g, 'KeyE')
-  assert.ok(g.drive)
+  assert.equal(g.cargo.items[0].state, '장착')
   action(g, 'KeyE')
   assert.match(g.message, /없습니다/)
   run(g, 1)

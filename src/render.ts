@@ -1,3 +1,5 @@
+import { cargoView } from './cargoView.ts'
+import { returning } from './inventory.ts'
 import { enemyView } from './enemyView.ts'
 import { ruins } from './equipmentView.ts'
 import { online } from './power.ts'
@@ -21,7 +23,8 @@ export function renderer(canvas: HTMLCanvasElement) {
   const landscape = world(scene),
     ship = fortress(scene),
     enemy = enemyView(scene, gl)
-  const layout = moduleView(ship),
+  const drawCargo = cargoView(scene, ship, gl),
+    layout = moduleView(ship),
     drawRuins = ruins(scene)
   const overhead = new T.OrthographicCamera(-1, 1, 1, -1, 0.1, 180)
   const wave = ring(scene, -0xff612b, 1, 1, 0.014)
@@ -114,7 +117,7 @@ export function renderer(canvas: HTMLCanvasElement) {
     )
     ship.deck.rotation.set(build ? 0 : g.nod, 0, build ? 0 : g.lean)
     animate(g)
-    ship.drive.visible = g.drive
+    drawCargo(g)
     const side = layout(g)
     arc.visible = !!side && (build || online(g, 'shield'))
     arc.rotation.y = (side * Math.PI) / 2
@@ -126,7 +129,7 @@ export function renderer(canvas: HTMLCanvasElement) {
         ? g.yaw - bearing
         : 0
     const ground = enemy.draw(g, time)
-    loot.visible = !g.training && !g.armor && !g.drive
+    loot.visible = !g.training && !g.armor && !returning(g)
     loot.position.set(g.enemy.x, ground + 10 + Math.sin(time * 3), g.enemy.z)
     loot.rotation.y = time
     wave.visible = g.pulse > 0
@@ -159,7 +162,13 @@ export function renderer(canvas: HTMLCanvasElement) {
       overhead.lookAt(p)
       overhead.updateProjectionMatrix()
     } else {
-      follow(camera, g, p, v, g.mode === 'garage' ? 0 : dt)
+      follow(
+        camera,
+        g,
+        p,
+        v,
+        g.mode === 'garage' || g.cargo.panel === 'manage' ? 0 : dt,
+      )
       if (g.training) camera.setViewOffset(w, h, 0, -h * 0.091, w, h)
       if (shake && g.mode === 'drive')
         camera.rotation.z += g.flash * 0.04 * Math.sin(time * 100)

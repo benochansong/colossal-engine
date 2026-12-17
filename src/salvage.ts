@@ -2,6 +2,7 @@ import { C, distance, type Point } from './config.ts'
 import { online } from './power.ts'
 import { tell, type Game } from './state.ts'
 
+import { available, recoverPart, specials, type Special } from './inventory.ts'
 export type Site = Point & {
   id: string
   name: string
@@ -9,6 +10,7 @@ export type Site = Point & {
   circuits: number
   radius: number
   small?: boolean
+  reward?: Special
 }
 export const sites: Site[] = [
   {
@@ -57,17 +59,19 @@ export function nearest(
   mode: 'auto' | 'manual' | 'guide',
 ): Site | undefined {
   if (g.training || g.practice || g.mode !== 'drive') return
-  if (mode === 'manual') {
-    if (!g.salvaged && distance(g.p, yard) <= yard.radius) return yard
-    if (!g.armor && !g.drive && distance(g.p, g.enemy) <= C.lootRange)
+  if (mode !== 'auto') {
+    const w = available(g).find((w) =>
+      mode === 'guide' ? w.id !== 'saw' : distance(g.p, w) <= w.radius,
+    )
+    if (w)
       return {
-        ...g.enemy,
-        id: 'drive',
-        name: '보조 구동기',
-        radius: C.lootRange,
+        ...w,
+        name: w.name + ' · ' + specials[w.reward].name,
         scrap: 0,
         circuits: 0,
       }
+    if (mode === 'manual' && !g.salvaged && distance(g.p, yard) <= yard.radius)
+      return yard
   }
   if (!g.salvaged) return
   return sites
@@ -86,11 +90,7 @@ export function nearest(
 function collect(g: Game, p: Site, auto: boolean) {
   if (g.collected.includes(p.id)) return
   g.collected.push(p.id)
-  if (p.id === 'drive') {
-    g.drive = true
-    tell(g, '보조 구동기 장착 · 최고 속도 13 m/s', 'collect')
-    return
-  }
+
   g.scrap += p.scrap
   g.circuits += p.circuits
   g.foundCircuits += p.circuits
@@ -119,7 +119,8 @@ function collect(g: Game, p: Site, auto: boolean) {
 }
 export function manual(g: Game) {
   const site = nearest(g, 'manual')
-  if (site) collect(g, site, false)
+  if (site?.reward) recoverPart(g, site.id)
+  else if (site) collect(g, site, false)
   else tell(g, '회수할 물자가 없습니다')
 }
 export function equipment(g: Game, dt: number) {

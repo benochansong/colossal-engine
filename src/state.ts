@@ -4,6 +4,7 @@ import { trial } from './course.ts'
 import { gear } from './runningGear.ts'
 import type { Drive } from './config.ts'
 import { brain, type Foe } from './opponents.ts'
+import { inventory } from './inventory.ts'
 export type Side = -1 | 0 | 1
 export type Mode =
   | 'match'
@@ -70,7 +71,7 @@ export function fresh() {
     editor: undefined as Editor | undefined,
     practice: false,
     engaged: false,
-    drive: false,
+    cargo: inventory(),
     repair: 0,
     repairs: 0,
     service: false,

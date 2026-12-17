@@ -1,6 +1,9 @@
+import { cargoUI } from './cargoUI.ts'
+import { specials } from './inventory.ts'
 import { drives, kinds, course, roadNames } from './config.ts'
 import { trainingUI, signals } from './training.ts'
 import { foes } from './opponents.ts'
+import { returning, summary } from './inventory.ts'
 import { closeGarage } from './garage.ts'
 import { road, recordText } from './course.ts'
 import { powerUI } from './powerUI.ts'
@@ -23,6 +26,7 @@ export function ui(
   g: Game,
   start: (practice?: boolean, training?: boolean) => void,
   reset: () => void,
+  clear: () => void,
 ) {
   const prefs = { shake: true, sound: true }
   el('start').onclick = el('restart').onclick = () => {
@@ -57,6 +61,7 @@ export function ui(
   }
   el('leaveBay').onclick = () => closeGarage(g)
   el('swap').onclick = () => closeGarage(g, true)
+  const updateCargo = cargoUI(g, clear)
   const updateTraining = trainingUI(g, reset, () => start(false, true))
   const updateHealth = serviceUI(g)
   const updatePower = powerUI(g)
@@ -64,6 +69,7 @@ export function ui(
   function update(
     marker: (q: Point) => { top: number; left: number; angle: number },
   ) {
+    updateCargo()
     updatePower()
     updateTraining()
     el('drive').classList.toggle('dueling', g.training)
@@ -124,7 +130,7 @@ export function ui(
       label(
         'stats',
         [
-          g.drive
+          returning(g)
             ? '구동기를 싣고 집수탑에 도착했습니다.'
             : '충격파로 코어가 파괴되었습니다.',
           '경과 시간　' +
@@ -157,7 +163,7 @@ export function ui(
             g.scrap +
             ' · 회로 ' +
             g.circuits,
-          '회수 부품　' + (g.drive ? '보조 구동기' : '없음'),
+          summary(g),
         ].join('\n'),
       )
       return
@@ -171,12 +177,16 @@ export function ui(
     label('scrap', '고철 ' + g.scrap + '　회로 ' + g.circuits)
     const route = el('route'),
       site = nearest(g, 'guide')
-    route.hidden = !site || g.engaged || g.bus.panel || g.service
+    route.hidden =
+      !site || (g.engaged && !site.reward) || g.bus.panel || g.service
     if (site && !route.hidden) {
       const at = marker(site),
         dist = Math.ceil(distance(g.p, site))
-      const x = Math.max(13, Math.min(87, at.left)),
-        y = Math.max(35, Math.min(70, at.top))
+      const x = Math.max(
+          site.reward ? 32 : 13,
+          Math.min(site.reward ? 74 : 87, at.left),
+        ),
+        y = Math.max(35, Math.min(site.reward ? 59 : 70, at.top))
       route.style.left = x + '%'
       route.style.top =
         (r &&
@@ -195,6 +205,9 @@ export function ui(
           ' ' +
           dist +
           'm' +
+          (site.reward && dist <= site.radius
+            ? '\nE 회수 · ' + specials[site.reward].effect
+            : '') +
           (g.craneTarget
             ? ' · 자동 ' + Math.round((100 * g.craneClock) / C.craneTime) + '%'
             : ''),
@@ -239,6 +252,7 @@ export function ui(
     const m = el('marker'),
       pos = marker(q)
     m.hidden = !r
+    if (g.cargo.panel === 'read') pos.left = Math.min(45, pos.left)
     if (g.training && pos.left > 35 && pos.left < 65 && pos.top < 47)
       pos.left = 69
     m.style.left =
@@ -250,7 +264,7 @@ export function ui(
           ? 31
           : pos.left > 70 && (g.bus.warning || g.bus.reduced)
             ? 40
-            : g.training && pos.left > 70
+            : pos.left > 70
               ? 36
               : fight && g.ai.phase === 'warn'
                 ? 36
@@ -301,7 +315,7 @@ export function ui(
       'Space 제동',
     ]
     const interact = nearest(g, 'manual')
-    if (interact) hints.push('E ' + interact.name + ' 회수')
+    if (interact && !interact.reward) hints.push('E ' + interact.name + ' 회수')
     if (!g.engaged && g.salvaged) hints.push('B 조립')
     if (!g.salvaged) hints.push('우클릭 시점 · 휠 줌')
     if (

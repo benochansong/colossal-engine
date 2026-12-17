@@ -165,7 +165,8 @@ test('지정 드론 정비는 귀환 중 완료, 사망과 귀환 결과 시 결
     } else {
       g.armor = 0
       if (mode === 'won') {
-        g.drive = true
+        g.enemy = { x: g.p.x + 26, z: g.p.z }
+        action(g, 'KeyE')
         g.p = { x: 0, z: -201 }
       }
     }

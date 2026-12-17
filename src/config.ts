@@ -89,12 +89,36 @@ export const piers = [28.5, 57.5].map((x) => ({
   l: 17.5,
   h: 22,
 }))
+export const wrecks = [
+  {
+    id: 'west-echo',
+    name: '메아리',
+    reward: 'damper',
+    x: -50,
+    z: -95,
+    r: 8,
+    kind: 'wreck',
+    radius: 25,
+  },
+  {
+    id: 'west-bell',
+    name: '종지기',
+    reward: 'brake',
+    x: -50,
+    z: -155,
+    r: 8,
+    kind: 'wreck',
+    radius: 25,
+  },
+] as const
+export const rubble = { x: -28, z: -125, w: 13, l: 24 }
 export const obstacles = [
+  ...wrecks,
   { x: 0, z: -225, r: 10, kind: 'tower' },
   ...[
     [-78, 160],
     [80, 100],
-    [-62, -95],
+    [-84, -95],
     [96, 155],
     [-85, 212],
     [142, -131],
@@ -119,7 +143,7 @@ export const obstacles = [
   ...[
     [-68, -5],
     [86, -181],
-    [-48, -147],
+    [-82, -147],
   ].map(([x, z]) => ({ x, z, r: 10, kind: 'rock' })),
 ]
 

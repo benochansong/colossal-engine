@@ -27,6 +27,15 @@ export function input(
   window.addEventListener('blur', clear)
   document.addEventListener('visibilitychange', clear)
   window.addEventListener('keydown', (e) => {
+    if (g.cargo.panel === 'manage') {
+      keys.clear()
+      view.drag = false
+      if (e.code === 'Escape' || e.code === 'KeyI') {
+        e.preventDefault()
+        if (!e.repeat) act(e.code)
+      }
+      return
+    }
     if (g.training && g.ready > 0 && e.code !== 'Escape') {
       e.preventDefault()
       return
@@ -57,6 +66,7 @@ export function input(
         'Space',
         'KeyB',
         'KeyG',
+        'KeyI',
         'KeyP',
         'KeyH',
         'KeyQ',
@@ -68,8 +78,14 @@ export function input(
       return
     e.preventDefault()
     if (e.repeat || keys.has(e.code)) return
+    const opened = g.cargo.panel === 'read'
     keys.add(e.code)
     act(e.code)
+    if (
+      (e.code === 'KeyI' && (opened || String(g.cargo.panel) === 'manage')) ||
+      (opened && e.code === 'Escape')
+    )
+      clear()
     if (g.editor || (e.code === 'KeyG' && String(g.mode) === 'garage')) {
       keys.clear()
       view.drag = false
@@ -78,7 +94,10 @@ export function input(
   window.addEventListener('keyup', (e) => keys.delete(e.code))
   window.addEventListener('contextmenu', (e) => e.preventDefault())
   window.addEventListener('mousedown', (e) => {
-    if ((e.target as HTMLElement)?.closest?.('button, #panel, #service')) return
+    if (
+      (e.target as HTMLElement)?.closest?.('button, #panel, #service, #cargo')
+    )
+      return
     if (e.button === 2 && (g.mode === 'drive' || g.mode === 'preview'))
       view.drag = true
   })
@@ -98,7 +117,7 @@ export function input(
   window.addEventListener(
     'wheel',
     (e) => {
-      if ((e.target as HTMLElement)?.closest?.('#panel')) return
+      if ((e.target as HTMLElement)?.closest?.('#panel,#cargo')) return
       e.preventDefault()
       if (g.mode === 'drive' || g.mode === 'preview')
         view.zoom = clamp(view.zoom + e.deltaY * 0.035, C.zoomMin, C.zoomMax)

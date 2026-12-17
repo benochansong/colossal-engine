@@ -51,7 +51,17 @@ try {
       const d = Math.hypot(q.x - g.p.x, q.z - g.p.z)
       if (d <= range || g.mode === 'won') return
       await steer(target)
-      await hold('w', Math.min(6, (d - range + 7) / (g.drive ? 13 : 10) + 0.7))
+      await hold(
+        'w',
+        Math.min(
+          6,
+          (d - range + 7) /
+            (g.cargo.items.some((i) => i.kind === 'boost' && i.state === '장착')
+              ? 13
+              : 10) +
+            0.7,
+        ),
+      )
       await hold('Space', 1.2)
     }
     throw Error(JSON.stringify(await read()))
@@ -165,7 +175,7 @@ try {
     assert.equal((await read()).armor, 0)
     await approach('enemy', 30)
     await press('e')
-    assert.ok((await read()).drive)
+    assert.equal((await read()).cargo.items[0].state, '장착')
     // Clear the wreck before swinging the long front corners around.
     await hold('s', 3)
     await hold('Space', 1)
