@@ -76,6 +76,7 @@ export function renderer(canvas: HTMLCanvasElement) {
     }
   }
   const north = group(scene)
+  const regions = [north, salt, port]
   let showNorth: ReturnType<typeof citadel> | undefined,
     ending: ReturnType<typeof greenhouse> | undefined
   function prepareNorth() {
@@ -167,22 +168,22 @@ export function renderer(canvas: HTMLCanvasElement) {
     if (north.visible) showNorth?.(g)
     salt.visible = !g.port.active && !north.visible
     port.visible = g.port.active
+    for (const region of regions) {
+      if (region.visible && !region.parent) scene.add(region)
+      if (!region.visible && region.parent) scene.remove(region)
+    }
     scene.fog = g.port.active ? fog : salt.fog
     if (port.visible) harbor?.(g, low)
     if (title) elapsed += dt
     const time = title ? elapsed : g.time
-    const pose = contact(
-      g.p,
-      g.yaw,
-      g.north.active ? 'north' : g.port.active ? 'port' : g.training,
-    )
     const leg = g.kind === 'leg'
-    if (leg)
-      Object.assign(pose, {
-        y: g.gear.body + 2,
-        pitch: g.gear.pitch,
-        roll: g.gear.roll,
-      })
+    const pose = leg
+      ? { y: g.gear.body + 2, pitch: g.gear.pitch, roll: g.gear.roll }
+      : contact(
+          g.p,
+          g.yaw,
+          g.north.active ? 'north' : g.port.active ? 'port' : g.training,
+        )
     if (g.kind === 'wheel') pose.y += 0.93
     if (north.visible) pose.y -= Math.max(0, 1 - time / 2) * 4
     p.set(g.p.x, pose.y, g.p.z)

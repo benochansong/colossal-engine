@@ -1,3 +1,4 @@
+import type { Difficulty } from './difficulty.ts'
 import { north } from './ring.ts'
 import { port } from './port.ts'
 import { initial, totals, type Editor } from './deck.ts'
@@ -23,6 +24,7 @@ import { createPower } from './power.ts'
 export function fresh() {
   const deck = initial()
   return {
+    difficulty: 'standard' as Difficulty,
     garden: false,
     departed: false,
     port: port(),

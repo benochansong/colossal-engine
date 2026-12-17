@@ -37,10 +37,12 @@ const sources = [
   { id: 'keeper', reward: 'float', name: '수문장' },
 ]
 function validatePoint(s: PointSave) {
+  if (!Object.hasOwn(s, 'difficulty')) s.difficulty = 'standard'
+  check(['explore', 'standard', 'challenge'].includes(s.difficulty))
   check(int(s.checkpointAt, 8640000000000000))
   shape(
     s,
-    'checkpointAt runId area point mode time history kind garden hp deck scrap circuits off attack collected cargo supply port north metrics',
+    'difficulty checkpointAt runId area point mode time history kind garden hp deck scrap circuits off attack collected cargo supply port north metrics',
   )
   const { area, point, mode, runId, deck, cargo, port, north, metrics } = s
   const won = mode === 'won',
@@ -218,6 +220,7 @@ export function validate(raw: unknown): Save {
   check(
     int(p.settings.quality, 2) &&
       p.settings.low === (p.settings.quality === 0) &&
+      bool(p.settings.help) &&
       bool(p.settings.reduce),
   )
   for (const k of Object.keys(volumes) as Channel[])
@@ -262,6 +265,7 @@ export function validate(raw: unknown): Save {
         entry.mode === 'drive' &&
         entry.point !== 'yard' &&
         entry.time === 0 &&
+        entry.difficulty === latest.difficulty &&
         entry.garden === latest.garden &&
         (!latest.garden || p.collector),
     )

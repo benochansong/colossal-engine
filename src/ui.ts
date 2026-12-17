@@ -1,3 +1,4 @@
+import { damage, absorbed, levels, selector } from './difficulty.ts'
 import { ascend, retryNorth } from './expedition.ts'
 import { report, finish } from './finale.ts'
 import { northHUD } from './northUI.ts'
@@ -37,6 +38,7 @@ export function ui(
   prepare: () => void,
   prepareNorth: () => void,
 ) {
+  const difficulty = selector('level')
   const prefs = defaults()
   settings(prefs)
   el('ascend').onclick = () => {
@@ -72,6 +74,7 @@ export function ui(
   }
   el('start').onclick = el('restart').onclick = () => {
     start()
+    g.difficulty = difficulty()
   }
   el('sound').onclick = () => (prefs.sound = !prefs.sound)
   el('shake').onclick = () => (prefs.shake = !prefs.shake)
@@ -124,7 +127,12 @@ export function ui(
     el('retryPort').hidden = !h.active
     el('nextRegion').hidden = h.active || g.mode !== 'won' || !returning(g)
     if (!n.active && !g.training)
-      label('resultName', h.active ? '02　닫힌 수문' : '01　소금길의 통행료')
+      label(
+        'resultName',
+        levels[g.difficulty].name +
+          ' · ' +
+          (h.active ? '02　닫힌 수문' : '01　소금길의 통행료'),
+      )
 
     el('drive').classList.toggle('dueling', g.training)
     updateHealth()
@@ -220,10 +228,7 @@ export function ui(
             '분 ' +
             Math.floor(g.time % 60) +
             '초',
-          '방어 성공　' +
-            g.blocks +
-            '회　 /　흡수량 ' +
-            g.blocks * (C.hit - C.blocked),
+          '방어 성공　' + g.blocks + '회　 /　흡수량 ' + g.blocks * absorbed(g),
           '코어 수리　' + g.repairs + '회　 /　파손　' + g.broken + '회',
           '모듈 정비　수동 ' +
             g.moduleRepairs +
@@ -328,7 +333,7 @@ export function ui(
                   parts[victim.kind].name +
                   ' −' +
                   C.moduleHit
-                : ' · 코어 −16')),
+                : ' · 코어 −' + damage(g, 16))),
     )
     signals(g)
     const fork = el('fork')
@@ -451,7 +456,7 @@ export function ui(
       ) + '%'
     ;(m.firstElementChild as HTMLElement).style.transform =
       'rotate(' + pos.angle + 'rad)'
-    m.lastElementChild!.textContent =
+    const markerLabel =
       (n.active
         ? fight
           ? '신호기 ' + (n.count + 1) + '　'
@@ -465,6 +470,8 @@ export function ui(
           : '') +
       Math.ceil(d) +
       ' m'
+    if (m.lastElementChild!.textContent !== markerLabel)
+      m.lastElementChild!.textContent = markerLabel
     el('notice').hidden = g.notice <= 0
     label('notice', g.message)
     const t = g.trial
@@ -514,11 +521,13 @@ export function ui(
       'A D 선회',
       'Space 제동',
     ]
+    if (g.difficulty === 'challenge') hints.splice(2)
     const interact = nearest(g, 'manual')
     if (interact?.reward && h.active) hints.push('E 부력판 회수')
     if (interact && !interact.reward) hints.push('E ' + interact.name + ' 회수')
     if (!n.active && !h.active && !g.engaged && g.salvaged) hints.push('B 조립')
-    if (!g.salvaged) hints.push('우클릭 시점 · 휠 줌')
+    if (!g.salvaged && g.difficulty !== 'challenge')
+      hints.push('우클릭 시점 · 휠 줌')
     if (
       (n.active || h.active || g.engaged) &&
       (g.hp < C.hp || g.selected !== 'B2') &&

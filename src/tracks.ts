@@ -13,6 +13,8 @@ export function tracks(scene: T.Scene) {
   scene.add(marks)
   const obj = new T.Object3D(),
     last = [0, 0]
+  const up = new T.Vector3(0, 1, 0),
+    normal = new T.Vector3()
   let cursor = 0,
     lastStep = 0,
     gear: Game['gear'] | undefined
@@ -90,8 +92,8 @@ export function tracks(scene: T.Scene) {
         g.kind === 'wheel' ? 0.67 : 0.51,
       )
       obj.quaternion.setFromUnitVectors(
-        new T.Vector3(0, 1, 0),
-        new T.Vector3(-slopeX, 1, -slopeZ).normalize(),
+        up,
+        normal.set(-slopeX, 1, -slopeZ).normalize(),
       )
       obj.rotateY(
         -g.yaw + (g.kind === 'wheel' ? g.gear.slide - g.gear.steer * 0.08 : 0),

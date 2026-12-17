@@ -77,6 +77,7 @@ const corrupt = (version) =>
 try {
   await launch(first)
   assert.equal(await data(), null)
+  await click('explore')
   await click('start')
   await p.evaluate(() => (simulation.g.p = { x: 0, z: 120 }))
   await press('e')
@@ -85,6 +86,7 @@ try {
   await click('install')
   const yard = await data()
   assert.equal(yard.run.latest.scrap, 10)
+  assert.equal(yard.run.latest.difficulty, 'explore')
   await reload()
   await p.screenshot({ path: 'dist/title12.jpg' })
   await click('start')
@@ -200,6 +202,7 @@ try {
   await ready()
   const imported = await data()
   assert.deepEqual(imported.run, exported.run)
+  assert.equal(imported.run.entry.difficulty, 'explore')
   assert.deepEqual(imported.profile, exported.profile)
   console.log('port, north, retry, import and profile OK')
   await click('continueRun')

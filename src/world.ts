@@ -176,6 +176,10 @@ export function world(scene: T.Scene, shared: T.Scene = scene) {
         )
     }
   batch(land)
+  land.traverse((m) => {
+    if (m instanceof T.InstancedMesh && m.geometry === mesa)
+      m.castShadow = false
+  })
   const clouds = group(scene)
   for (let i = 0; i < 46; i++) {
     const t = rand() * 6.28,

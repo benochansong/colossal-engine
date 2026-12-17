@@ -163,17 +163,17 @@ function launch(g: Game) {
     const base = rest(g, g.p, g.yaw, f.side, f.row)
     f.from = pad(g, f)
     f.to = f.from
+    const hip = worldPoint(
+      next,
+      g.yaw + g.turnRate * lead,
+      5.9 * f.side,
+      8 * f.row,
+    )
     for (const fraction of [1, 0.65, 0.3, 0]) {
       const q = pad(g, {
         x: base.x + (goal.x - base.x) * fraction,
         z: base.z + (goal.z - base.z) * fraction,
       })
-      const hip = worldPoint(
-        next,
-        g.yaw + g.turnRate * lead,
-        5.9 * f.side,
-        8 * f.row,
-      )
       const reach = Math.hypot(distance(hip, q), a.body + 4.72 - q.y)
       if (
         !safe(q, g) ||

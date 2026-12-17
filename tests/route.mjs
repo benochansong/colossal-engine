@@ -143,6 +143,8 @@ export async function flight(p) {
   }
   await p.evaluate(() => {
     window.route = []
+    if (window.recording) return
+    window.recording = true
     const add = (...op) => route.push(op)
     document.addEventListener('click', (e) => {
       const id = e.target.closest('button')?.id

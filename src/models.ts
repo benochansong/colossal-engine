@@ -58,7 +58,7 @@ export function ring(
   return m
 }
 // Batch repeated shapes, including differently painted panels.
-export function batch(g: T.Group) {
+export function batch(g: T.Group, unlit = false) {
   const sets = new Map<T.BufferGeometry, T.Mesh[]>()
   for (const m of g.children)
     if (m instanceof T.Mesh) {
@@ -69,7 +69,7 @@ export function batch(g: T.Group) {
     if (list.length < 3) continue
     const inst = new T.InstancedMesh(
       geo,
-      new T.MeshStandardMaterial(),
+      unlit ? new T.MeshBasicMaterial() : new T.MeshStandardMaterial(),
       list.length,
     )
     list.forEach((m, i) => {
@@ -78,7 +78,7 @@ export function batch(g: T.Group) {
       inst.setColorAt(i, (m.material as T.MeshStandardMaterial).color)
       g.remove(m)
     })
-    inst.castShadow = inst.receiveShadow = true
+    inst.castShadow = inst.receiveShadow = !unlit
     g.add(inst)
   }
 }

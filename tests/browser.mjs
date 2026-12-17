@@ -67,7 +67,7 @@ try {
     }
     throw Error(JSON.stringify(await read()))
   }
-  for (const [i, side] of [-1, 1, 0, 1].entries()) {
+  for (const [i, side] of [-1, 1, 0, 0, 1].entries()) {
     const width = i === 1 ? 1920 : 1280
     await p.setViewportSize({ width, height: (width * 9) / 16 })
     await launch(p, i ? 'restart' : 'start')
@@ -88,7 +88,7 @@ try {
     await hold('Space', 1)
     await press('e')
     assert.equal((await read()).scrap, 30)
-    if (i === 3) {
+    if (i === 4) {
       await press('Escape')
       assert.equal((await read()).mode, 'pause')
       await press('Escape')
@@ -107,6 +107,18 @@ try {
     assert.equal((await read()).scrap, 10)
     let observed = false
     await approach('enemy', 74)
+    if (i === 3) {
+      await wait(90)
+      const stopped = await read()
+      console.log(
+        'stationary direct',
+        stopped.hp,
+        stopped.broken,
+        stopped.blocks,
+      )
+      assert.equal(stopped.mode, 'lost')
+      continue
+    }
     for (let j = 0; j < 20; j++) {
       let g = await read()
       if (g.mode === 'lost' || !g.armor) break
@@ -169,7 +181,7 @@ try {
     }
     if (!side) {
       assert.equal((await read()).mode, 'lost')
-      console.log('loss')
+      console.log('loss', (await read()).hp, (await read()).broken)
       continue
     }
     assert.ok(observed)
@@ -183,7 +195,7 @@ try {
     await approach('tower', 25)
     const g = await read()
     assert.equal(g.mode, 'won')
-    console.log(width, side, g.time, g.blocks)
+    console.log(width, side, g.time, g.blocks, g.hp, g.broken)
   }
   assert.equal(await p.evaluate(() => window.engineCount), 1)
   for (const width of [1280, 1920]) {
@@ -297,8 +309,8 @@ try {
       )
       assert.equal(next.engaged, false)
     }
-    for (const both of [true, false]) {
-      await launch(p, both ? 'start' : 'restart')
+    for (const [run, both] of [true, false, true].entries()) {
+      await launch(p, !run ? 'start' : 'restart')
       const start = await read()
       assert.deepEqual(
         [
@@ -362,6 +374,21 @@ try {
         [5, 0, both ? 9 : 8, 12],
       )
       await approach('enemy', 74)
+      if (run === 2) {
+        await wait(90)
+        const stopped = await read()
+        console.log(
+          'stationary combined',
+          stopped.hp,
+          stopped.broken,
+          stopped.blocks,
+        )
+        assert.deepEqual(
+          [stopped.armor, stopped.hp, stopped.broken, stopped.blocks],
+          [0, 16, 1, 9],
+        )
+        continue
+      }
       let sawFault = false
       for (let n = 0; n < 55; n++) {
         const g = await read()
@@ -397,6 +424,8 @@ try {
         after.manual,
         after.auto,
         after.restores,
+        after.hp,
+        after.broken,
         'return OK',
       )
     }

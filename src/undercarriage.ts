@@ -35,9 +35,10 @@ function beam(p: T.Group, w: number) {
   part(b, paint, 0, 0.12, 0, w * 1.12, 0.61, w * 1.12)
   part(b, cream, 0, -0.1, 0, w * 1.15, 0.09, w * 1.15)
   batch(b)
-  const up = new vec(0, 1, 0)
+  const d = new vec(),
+    up = new vec(0, 1, 0)
   return (from: T.Vector3, to: T.Vector3) => {
-    const d = to.clone().sub(from)
+    d.subVectors(to, from)
     b.position.copy(from).lerp(to, 0.5)
     b.scale.y = d.length()
     b.quaternion.setFromUnitVectors(up, d.normalize())
@@ -80,9 +81,11 @@ function axle(frame: T.Group, s: number, z: number) {
       ).rotation.x = u
   }
   batch(rim)
+  const origin = new vec(),
+    anchor = new vec(3 * s, 4.2, z)
   const spring = beam(frame, 0.7)
   return (g: Game, i: number) => {
-    const pt = frame.localToWorld(new vec(7 * s, 0, z))
+    const pt = frame.localToWorld(origin.set(7 * s, 0, z))
     pt.y =
       height(
         pt.x,
@@ -97,7 +100,7 @@ function axle(frame: T.Group, s: number, z: number) {
       Math.atan(z / k.radius) *
       (z > 0 ? 1 - 0.82 * speed : 1 - 0.36 * speed)
     rim.rotation.x = g.gear.spin[i]
-    spring(new vec(3 * s, 4.2, z), pivot.position)
+    spring(anchor, pivot.position)
   }
 }
 // Equal-length links. Project the outward pole onto the plane normal to the hip-foot axis.
@@ -122,13 +125,17 @@ function leg(frame: T.Group, s: number, row: number) {
   part(foot, tire, 0, -0.48, 0, 2.3, 0.5, 2.65)
   part(foot, paint, 0, -0.16, 0, 2, 0.34, 2.38)
   part(foot, cream, 0, 0.11, 0, 1.38, 0.37, 1.55)
+  batch(foot)
+  const inv = new T.Quaternion(),
+    yaw = new T.Quaternion(),
+    up = new vec(0, 1, 0)
   return (g: Game, i: number) => {
     const f = g.gear.feet[i]
     foot.position.set(f.x, f.y + 0.73, f.z)
     frame.worldToLocal(foot.position)
     foot.quaternion
-      .copy(frame.getWorldQuaternion(new T.Quaternion()).invert())
-      .multiply(new T.Quaternion().setFromAxisAngle(new vec(0, 1, 0), -g.yaw))
+      .copy(frame.getWorldQuaternion(inv).invert())
+      .multiply(yaw.setFromAxisAngle(up, -g.yaw))
     joint.position.copy(kneeAt(hip.position, foot.position, s))
     upper(hip.position, joint.position)
     lower(joint.position, foot.position)

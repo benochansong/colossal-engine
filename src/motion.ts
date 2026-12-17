@@ -238,13 +238,13 @@ export function drive(g: Game, keys: Set<string>, dt: number) {
   }
   g.p.x += Math.sin(g.yaw - a.slide) * g.speed * dt
   g.p.z -= Math.cos(g.yaw - a.slide) * g.speed * dt
-  for (let i = 0; i < 5; i++) {
-    const hit = hitAt(g.yaw)
-    if (!hit) break
+  let hit = hitAt(g.yaw)
+  for (let i = 0; hit && i < 5; i++) {
     g.p.x += hit.x
     g.p.z += hit.z
+    hit = hitAt(g.yaw)
   }
-  if (hitAt(g.yaw)) {
+  if (hit) {
     g.p.x = x
     g.p.z = z
   }

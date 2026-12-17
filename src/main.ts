@@ -1,3 +1,4 @@
+import { guidance, diagnostics } from './guidance.ts'
 import { radio } from './northUI.ts'
 import { signals } from './signals.ts'
 import './style.css'
@@ -87,10 +88,20 @@ async function boot() {
     scene.prepare,
     scene.prepareNorth,
   )
+  const diag =
+    import.meta.env.DEV && location.search === '?diagnose'
+      ? diagnostics(g)
+      : null
+  const coach = diag ?? guidance(g)
+  const tip = document.getElementById('coach')!
+  const sample = () => coach.sample(0)
+  document.addEventListener('click', sample)
+  window.addEventListener('keydown', sample)
   const clock = fixedClock(() => {
     const begin = performance.now()
     tick(g, control.keys, C.step)
     stats.sim += performance.now() - begin
+    coach.sample(C.step)
     saves.afterTick()
     if (g.mode === 'ending') control.keys.clear()
   })
@@ -124,6 +135,8 @@ async function boot() {
         camera: scene.camera,
       },
     })
+  const alert = document.getElementById('alert')!
+  let charge = -1
   function frame(now: number) {
     const dt = last ? Math.min(0.1, (now - last) / 1000) : 0
     last = now
@@ -136,12 +149,20 @@ async function boot() {
     stats.hits += +e.hit
     stats.deaths += +e.death
     stats.particles = scene.draw(g, control, dt, hud.prefs, e) ?? 0
-    document
-      .getElementById('alert')!
-      .style.setProperty('--charge', 100 * e.progress + '%')
+    const percent = Math.round(e.progress * 100)
+    if (charge !== percent) {
+      charge = percent
+      alert.style.setProperty('--charge', percent + '%')
+    }
     stats.cpu = performance.now() - submission
     hud.update(scene.marker)
     saves.update()
+    diag?.frame(dt)
+    const hint = hud.prefs.help ? coach.hint() : ''
+    if (tip.textContent !== hint) {
+      tip.textContent = hint
+      tip.hidden = !hint
+    }
     announce(
       g,
       hud.prefs.sound ? (hud.prefs.master * hud.prefs.warning) / 10000 : 0,

@@ -18,6 +18,7 @@
         <label id="gardenRow" hidden
           ><input type="checkbox" id="garden" /> 온실용 집수 장치 · 외형</label
         >
+        <div id="level" class="levels" aria-label="새 원정 코어 피해"></div>
         <div class="launch">
           <button id="start" disabled>새 원정 <b>→</b></button
           ><button id="duel">모의 교전</button
@@ -58,12 +59,14 @@
           ><button id="port">좌현</button><button id="starboard">우현</button>
         </div>
         <div class="confirmDuel">
+          <div class="levels" id="trainingLevel"></div>
           <button id="back" class="sub">제목으로</button
           ><button id="fight">교전 시작　→</button>
         </div>
       </section>
     </main>
     <main id="drive" hidden>
+      <div id="coach" hidden></div>
       <div class="box left">
         <strong>새벽호 <small id="hp"></small></strong
         ><meter id="core" max="100"></meter>

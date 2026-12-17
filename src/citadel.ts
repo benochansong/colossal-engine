@@ -227,18 +227,15 @@ export function citadel(root: T.Group) {
     const w = Math.sqrt(112 ** 2 - z * z)
     part(storm, -0xff9b46, 0, 0.12, z, w * 2, 0.1, 0.65).rotation.y = 0.36
   }
-  const wind = Array.from({ length: 76 }, (_, i) =>
-    part(
-      storm,
-      -0xffe09a,
-      0,
-      1 + (i % 8),
-      ((i * 31) % 184) - 92,
-      7 + (i % 12),
-      0.15,
-      0.24,
-    ),
+  batch(storm, true)
+  const wind = new T.InstancedMesh(
+    new T.BoxGeometry(),
+    new T.MeshBasicMaterial({ color: 0xffe09a }),
+    76,
   )
+  const stripe = new T.Matrix4()
+  wind.frustumCulled = false
+  storm.add(wind)
   const safe = columns.map((c) => {
     part(fixed, 0x817969, c.x, 10, c.z, c.w * 2, 20, c.l * 2)
     for (const y of [1, 15, 19])
@@ -301,17 +298,30 @@ export function citadel(root: T.Group) {
         0.18,
         1,
       )
+    batch(lamps, true)
     return { signs, outlines, beam, lamps, bulbs, padGlow }
   })
   const guide = group(root)
   for (const s of [-1, 1])
     for (let i = 0; i < 9; i++)
       part(guide, light, s * 10, 0.25, 110 + i * 6, 1, 0.25, 3)
+  const inspectors = group(wall)
   for (let i = 0; i < 48; i++) {
     const a = (i * Math.PI) / 24
     if (Math.abs(Math.sin(a)) > 0.3)
-      part(wall, gold, 140 * Math.sin(a), 13, 140 * Math.cos(a), 1, 1.4, 1)
+      part(
+        inspectors,
+        gold,
+        140 * Math.sin(a),
+        13,
+        140 * Math.cos(a),
+        1,
+        1.4,
+        1,
+      )
   }
+  batch(inspectors, true)
+  batch(guide, true)
   const shaft = part(
     root,
     light,
@@ -354,8 +364,19 @@ export function citadel(root: T.Group) {
       bulb.rotation.y = t * 3
     })
     storm.visible = n.inside && n.count < 3 && n.phase === 3
-    if (storm.visible)
-      wind.forEach((m, i) => (m.position.x = ((t * 39 + i * 19) % 194) - 97))
+    if (storm.visible) {
+      for (let i = 0; i < wind.count; i++) {
+        stripe
+          .makeScale(7 + (i % 12), 0.15, 0.24)
+          .setPosition(
+            ((t * 39 + i * 19) % 194) - 97,
+            1 + (i % 8),
+            ((i * 31) % 184) - 92,
+          )
+        wind.setMatrixAt(i, stripe)
+      }
+      wind.instanceMatrix.needsUpdate = true
+    }
     safe.forEach((a) => (a.visible = n.inside && n.count < 3))
     targets.forEach(({ signs, outlines, beam, lamps, bulbs, padGlow }, i) => {
       const status = !n.inside || i > n.count ? 0 : i === n.count ? 1 : 2

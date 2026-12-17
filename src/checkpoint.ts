@@ -1,3 +1,4 @@
+import { levels } from './difficulty.ts'
 import { fresh, type Game } from './state.ts'
 import { C, distance, course } from './config.ts'
 import { direction } from './deck.ts'
@@ -62,6 +63,7 @@ export function pack(g: Game) {
   const { run, keys, items, scrap, circuits } = g.cargo
   const { route, meters, elapsed, evaded, first } = g.port
   return structuredClone({
+    difficulty: g.difficulty,
     checkpointAt: Date.now(),
     runId: run,
     area,
@@ -106,6 +108,7 @@ export function restore(save: PointSave) {
   const s = structuredClone(save)
   const g = fresh()
   g.mode = s.mode
+  g.difficulty = s.difficulty
   g.time = s.time
   g.hp = s.hp
   g.deck = s.deck
@@ -202,7 +205,9 @@ export function describe(s: PointSave) {
     regions[s.area] +
     ' · ' +
     points[s.point] +
-    '\n코어 ' +
+    '\n' +
+    levels[s.difficulty].name +
+    ' · 코어 ' +
     Math.ceil(s.hp) +
     '　' +
     { track: '무한궤도', wheel: '8륜', leg: '6족' }[s.kind] +

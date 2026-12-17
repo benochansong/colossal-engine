@@ -1,0 +1,98 @@
+[
+  {
+    "stage": "ending-0",
+    "loops": 1,
+    "intervals": 1,
+    "geometries": 287,
+    "textures": 19,
+    "voices": 0,
+    "particles": 108,
+    "heap": 25394308,
+    "nodes": 897,
+    "jsEventListeners": 190
+  },
+  {
+    "stage": "ending-1",
+    "loops": 1,
+    "intervals": 1,
+    "geometries": 287,
+    "textures": 19,
+    "voices": 0,
+    "particles": 108,
+    "heap": 25623020,
+    "nodes": 895,
+    "jsEventListeners": 190
+  },
+  {
+    "stage": "ending-2",
+    "loops": 1,
+    "intervals": 1,
+    "geometries": 287,
+    "textures": 19,
+    "voices": 0,
+    "particles": 108,
+    "heap": 25640996,
+    "nodes": 895,
+    "jsEventListeners": 190
+  },
+  {
+    "stage": "ending-3",
+    "loops": 1,
+    "intervals": 1,
+    "geometries": 287,
+    "textures": 19,
+    "voices": 0,
+    "particles": 108,
+    "heap": 25886980,
+    "nodes": 897,
+    "jsEventListeners": 190
+  },
+  {
+    "stage": "retry-0",
+    "loops": 1,
+    "intervals": 1,
+    "geometries": 297,
+    "textures": 19,
+    "voices": 0,
+    "particles": 108,
+    "heap": 25703520,
+    "nodes": 900,
+    "jsEventListeners": 190
+  },
+  {
+    "stage": "retry-1",
+    "loops": 1,
+    "intervals": 1,
+    "geometries": 297,
+    "textures": 19,
+    "voices": 0,
+    "particles": 108,
+    "heap": 25828408,
+    "nodes": 900,
+    "jsEventListeners": 190
+  },
+  {
+    "stage": "retry-5",
+    "loops": 1,
+    "intervals": 1,
+    "geometries": 297,
+    "textures": 19,
+    "voices": 0,
+    "particles": 108,
+    "heap": 26004036,
+    "nodes": 902,
+    "jsEventListeners": 190
+  },
+  {
+    "stage": "retry-10",
+    "loops": 1,
+    "intervals": 1,
+    "geometries": 297,
+    "textures": 19,
+    "voices": 0,
+    "particles": 108,
+    "heap": 26057000,
+    "nodes": 900,
+    "jsEventListeners": 190
+  }
+]

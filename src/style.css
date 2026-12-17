@@ -1507,3 +1507,43 @@ button:disabled {
     transparent var(--charge)
   );
 }
+
+.levels {
+  display: flex;
+  gap: 0.38em;
+  margin-bottom: 1.4vh;
+}
+.levels button,
+#match .levels button {
+  font-size: min(1.04vw, 1.89vh);
+  padding: 0.54em 1em;
+  white-space: pre-line;
+  color: #163841;
+  background: #fff8e8eb;
+  border: 2px solid #214047;
+}
+.levels button[aria-pressed='true'],
+#match .levels button[aria-pressed='true'] {
+  background: #103640;
+  color: var(--aqua);
+  border-color: #47988f;
+}
+#coach {
+  position: absolute;
+  left: 50%;
+  bottom: 14vh;
+  transform: translateX(-50%);
+  padding: 0.6em 1.1em;
+  background: #0e303cee;
+  color: var(--aqua);
+  border-left: 0.25em solid var(--gold);
+  font-weight: 800;
+  max-width: 50%;
+  text-align: center;
+}
+#title h1 {
+  font-size: min(7.45vw, 12vh);
+}
+#title .archives button {
+  font-size: min(1.1vw, 2.05vh);
+}

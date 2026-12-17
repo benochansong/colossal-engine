@@ -33,6 +33,7 @@ function transfer(g: Game, next: Game, prepare: () => void) {
   Object.assign(
     next,
     structuredClone({
+      difficulty: g.difficulty,
       garden: g.garden,
       history: [...g.history, record(g)],
       deck: g.deck,

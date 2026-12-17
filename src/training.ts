@@ -1,3 +1,4 @@
+import { selector, levels } from './difficulty.ts'
 import { mount } from './garage.ts'
 import { foes, opponents, stages, bell, type Foe } from './opponents.ts'
 import { C, distance, kinds, drives, type Drive } from './config.ts'
@@ -40,9 +41,11 @@ export function trainingUI(g: Game, reset: () => void, begin: () => void) {
   let foe: Foe = 'saw',
     kind: Drive = 'track',
     side: -1 | 1 = -1
+  const difficulty = selector('trainingLevel')
   const enter = () => {
     begin()
     Object.assign(g, duel(foe, kind, side))
+    g.difficulty = difficulty()
   }
   const select = () => {
     Object.assign(g, fresh())
@@ -88,7 +91,9 @@ export function trainingUI(g: Game, reset: () => void, begin: () => void) {
     el('restart').hidden = g.training
     text(
       'resultName',
-      g.training ? '새벽호　 /　 전투 훈련' : '01　소금길의 통행료',
+      g.training
+        ? levels[g.difficulty].name + '　 /　 전투 훈련'
+        : '01　소금길의 통행료',
     )
     if (g.mode === 'match') {
       for (const key of opponents)

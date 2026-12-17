@@ -21,6 +21,8 @@ try {
     if (mode !== 'standard') await page.click('#' + mode)
     const { end, route } = await flight(page)
     console.log(mode, end.mode, end.time, end.history)
+    assert.equal(end.difficulty, mode)
+    assert.equal(end.mode, 'ending')
     if (mode === 'standard') {
       assert.equal(end.mode, 'ending')
       mkdirSync('.tools', { recursive: true })

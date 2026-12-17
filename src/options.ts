@@ -12,6 +12,7 @@ export const defaults = () => ({
   low: false,
   garden: false,
   quality: 1,
+  help: true,
   reduce: false,
   master: 80,
   music: 34,
@@ -44,6 +45,7 @@ export function settings(p: Options) {
     }
     row('그래픽 품질', quality)
     for (const [key, label] of [
+      ['help', '첫 출격 도움말'],
       ['shake', '화면 흔들림'],
       ['reduce', '섬광 줄이기'],
       ['sound', '음소거'],

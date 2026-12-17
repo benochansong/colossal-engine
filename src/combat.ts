@@ -1,3 +1,4 @@
+import { damage, absorbed } from './difficulty.ts'
 import { advanceEnemy, disarm, recover } from './behavior.ts'
 import { foes } from './opponents.ts'
 import { local, parts, type Item } from './deck.ts'
@@ -54,17 +55,22 @@ export function strike(g: Game, id: number) {
   g.pulse = 1
   g.flash = 0.32
   if (blocked) {
-    g.hp -= C.blocked
+    g.hp -= damage(g, C.blocked)
     g.blocks++
     g.ai.success++
-    tell(g, (g.side < 0 ? '좌현' : '우현') + ' 방어 · 12 흡수', 'block')
+    tell(
+      g,
+      (g.side < 0 ? '좌현' : '우현') + ' 방어 · ' + absorbed(g) + ' 흡수',
+      'block',
+    )
   } else {
     g.ai.fail++
-    g.hp -= C.hit
+    g.hp -= damage(g, C.hit)
     if (target) change(g, target, target.hp - C.moduleHit)
     tell(
       g,
-      '코어 손상 −16' +
+      '코어 손상 −' +
+        damage(g, C.hit) +
         (target
           ? ' · ' +
             target.cell +
@@ -113,14 +119,14 @@ export function resolveAttack(g: Game, id: number) {
     )
   } else {
     a.fail++
-    g.hp = Math.max(0, g.hp - f.hit)
+    g.hp = Math.max(0, g.hp - damage(g, f.hit))
     g.flash = 0.32
     g.deck.find((p) => p.kind === 'core')!.hp = g.hp
     tell(
       g,
       (echo ? '공명 원 안' : '정지 유지 부족 · 다시 이동 가능') +
         ' · 코어 −' +
-        f.hit,
+        damage(g, f.hit),
       'hit',
     )
     if (!g.hp) {
@@ -182,9 +188,13 @@ export function release(g: Game, id: number) {
   const p = selectImpact(g, 0, -1, 1)
   if (p) change(g, p, p.hp - 10)
   g.flash = 0.32
-  g.hp = Math.max(0, g.hp - 12)
+  g.hp = Math.max(0, g.hp - damage(g, 12))
   g.deck.find((p) => p.kind === 'core')!.hp = g.hp
-  tell(g, '방류 · 코어 −12' + (p ? ' · ' + p.cell + ' −10' : ''), 'hit')
+  tell(
+    g,
+    '방류 · 코어 −' + damage(g, 12) + (p ? ' · ' + p.cell + ' −10' : ''),
+    'hit',
+  )
   if (!g.hp) {
     g.mode = 'lost'
     disarm(g)

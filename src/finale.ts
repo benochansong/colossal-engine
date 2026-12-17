@@ -1,3 +1,4 @@
+import { damage, absorbed, levels } from './difficulty.ts'
 import { C, distance, drives } from './config.ts'
 import { covered, selectImpact, shoot } from './combat.ts'
 import { change, stopService } from './service.ts'
@@ -42,24 +43,32 @@ export function hazard(g: Game, id: number) {
     if (shielded(g)) {
       loss = 4
       g.blocks++
-      tell(g, '측면 방어 · 코어 −4', 'block')
+      tell(
+        g,
+        '측면 방어 · ' + absorbed(g, 12) + ' 흡수 · 코어 −' + damage(g, 4),
+        'block',
+      )
     } else {
       loss = 12
       const dx = g.enemy.x - g.p.x,
         dz = g.enemy.z - g.p.z
       const p = selectImpact(g, dx, dz, Math.hypot(dx, dz))
       if (p) change(g, p, p.hp - 10)
-      tell(g, '충격파 · 코어 −12' + (p ? ' · ' + p.cell + ' −10' : ''), 'hit')
+      tell(
+        g,
+        '충격파 · 코어 −' + damage(g, 12) + (p ? ' · ' + p.cell + ' −10' : ''),
+        'hit',
+      )
     }
   } else if (sheltered(g.p)) {
     n.shelters++
     tell(g, '기둥 엄폐 · 피해 없음', 'block')
   } else {
     loss = 10
-    tell(g, '소금 폭풍 · 코어 −10', 'hit')
+    tell(g, '소금 폭풍 · 코어 −' + damage(g, 10), 'hit')
   }
   if (loss) g.flash = 0.32
-  g.hp = Math.max(0, g.hp - loss)
+  g.hp = Math.max(0, g.hp - damage(g, loss))
   g.deck.find((p) => p.kind === 'core')!.hp = g.hp
 }
 function relay(g: Game, dt: number) {
@@ -176,7 +185,8 @@ export function report(g: Game) {
         r.blocks +
         '회',
     ),
-    '원정 합계　' +
+    levels[g.difficulty].name +
+      ' · 원정 합계　' +
       rows.reduce((v, r) => v + r.time, 0).toFixed(1) +
       '초 · 정비비 ' +
       rows.reduce((v, r) => v + r.cost, 0) +

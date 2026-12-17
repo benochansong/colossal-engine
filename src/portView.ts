@@ -253,6 +253,8 @@ export function portView(scene: T.Scene) {
   for (const s of [-1, 1])
     part(arrow, -0x6affee, 13, 0.46, 2 * s, 7, 0.24, 1.6).rotation.y = s * 0.68
   part(surge, 0x4ad9f4, 0, 0.48, 0, 18, 0.75, 145)
+  batch(stripe, true)
+  batch(reflections, true)
   batch(surge)
   const core = group(root)
   ring(core, foam, 0.3, 1.7, 0.18)
