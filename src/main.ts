@@ -1,3 +1,4 @@
+import { localize, source } from './i18n.ts'
 import { guidance, diagnostics } from './guidance.ts'
 import { radio } from './northUI.ts'
 import { signals } from './signals.ts'
@@ -160,7 +161,7 @@ async function boot() {
     saves.update()
     diag?.frame(dt)
     const hint = hud.prefs.help ? coach.hint() : ''
-    if (tip.textContent !== hint) {
+    if (source(tip) !== hint) {
       tip.textContent = hint
       tip.hidden = !hint
     }
@@ -189,7 +190,10 @@ function failure(message: string) {
   retry.onclick = () => location.reload()
   box.append(retry)
   panel.append(box)
-  document.body.replaceChildren(panel)
+  const nav = document.createElement('nav')
+  nav.id = 'languages'
+  document.body.replaceChildren(panel, nav)
+  localize('en', () => {})
 }
 boot().catch((error) => {
   console.error(error)

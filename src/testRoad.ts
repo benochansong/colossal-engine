@@ -1,3 +1,4 @@
+import { signText } from './i18n.ts'
 import * as T from 'three'
 import { batch, group, part, ring } from './models.ts'
 import { course as c, roadNames } from './config.ts'
@@ -84,8 +85,8 @@ export function testRoad(scene: T.Scene) {
     ctx.fillRect(0, 0, 15, 128)
     ctx.font = 'bold 49px sans-serif'
     ctx.textAlign = 'center'
-    ctx.fillText(text, 260, 82)
     const tex = new T.CanvasTexture(canvas)
+    signText(tex, ctx, text, 260, 82, 482)
     tex.colorSpace = T.SRGBColorSpace
     const m = new T.Mesh(
       new T.PlaneGeometry(13, 3.25),

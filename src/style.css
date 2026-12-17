@@ -801,12 +801,12 @@ button:disabled {
 #garageInfo {
   flex: 1;
 }
-#options {
+#driveOptions {
   display: flex;
   gap: 1em;
   margin: 1.25em 0;
 }
-#options button {
+#driveOptions button {
   padding: 0;
   text-align: left;
   flex: 1;
@@ -816,32 +816,32 @@ button:disabled {
   font-size: 0.94em;
   font-weight: 550;
 }
-#options button:hover {
+#driveOptions button:hover {
   border-color: white;
 }
-#options [aria-pressed='true'] {
+#driveOptions [aria-pressed='true'] {
   border-color: var(--gold);
   background: #284a54;
 }
-#options canvas {
+#driveOptions canvas {
   position: static;
   display: block;
   width: 100%;
   height: auto;
 }
-#options div {
+#driveOptions div {
   padding: 1em;
 }
-#options strong {
+#driveOptions strong {
   font-size: 1.35em;
   color: white;
 }
-#options b {
+#driveOptions b {
   float: right;
   color: var(--gold);
   line-height: 2;
 }
-#options p {
+#driveOptions p {
   margin: 0.5em 0 0.25em;
   color: white;
 }
@@ -1577,4 +1577,93 @@ button:disabled {
   #pause section {
     line-height: 1.35;
   }
+}
+
+.languages {
+  display: flex;
+  gap: 0.4em;
+  align-items: center;
+}
+#languages {
+  position: absolute;
+  right: 3vw;
+  top: 4vh;
+}
+.languages button {
+  background: #fff9ebed;
+  color: var(--ink);
+  border: 2px solid var(--ink);
+  padding: 0.5em 0.95em;
+}
+.languages button[aria-pressed='true'] {
+  background: var(--ink);
+  color: var(--aqua);
+  border-color: var(--aqua);
+}
+.languages button:focus-visible {
+  outline: 3px solid var(--gold);
+}
+#languageNote:not(:empty) {
+  color: #fff;
+  background: var(--ink);
+  padding: 0.5em;
+  position: fixed;
+  right: 2vw;
+  bottom: 1vh;
+  z-index: 20;
+}
+:lang(en) #controls {
+  white-space: normal;
+  width: max-content;
+  text-align: center;
+  max-width: 96vw;
+  line-height: 1.4;
+}
+:lang(en) #build footer button {
+  padding-inline: 0.5em;
+}
+:lang(en) #build footer {
+  font-size: 0.88em;
+}
+:lang(en) #build section {
+  overflow: auto;
+}
+:lang(en) #title .launch button {
+  font-size: min(1.28vw, 2.3vh);
+  padding-inline: 1.2em;
+}
+:lang(en) #title #start {
+  font-size: min(1.55vw, 2.8vh);
+}
+:lang(en) #title p {
+  max-width: 39vw;
+}
+:lang(en) #title section {
+  max-width: 55vw;
+}
+:lang(en) #title .archives {
+  gap: 0.4em;
+}
+:lang(en) #title .archives button {
+  padding-inline: 0.8em;
+}
+:lang(en) #task {
+  max-width: 22em;
+}
+:lang(en) #match .config button {
+  padding-inline: 0.7em;
+}
+:lang(en) #end section {
+  line-height: 1.35;
+}
+:lang(en) #stats {
+  line-height: 1.65;
+}
+:lang(en) #alert {
+  max-width: 58vw;
+  white-space: pre-line;
+}
+:lang(en) #coach {
+  max-width: 56vw;
+  width: max-content;
 }

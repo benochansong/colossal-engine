@@ -1,3 +1,4 @@
+import { decodePoint } from './wire.ts'
 import { C, kinds, wrecks } from './config.ts'
 import { begin, evaluate, initial, parts } from './deck.ts'
 import { sites } from './salvage.ts'
@@ -215,6 +216,7 @@ export function validate(raw: unknown): Save {
   for (const k of ['sound', 'shake', 'low', 'garden'] as const)
     check(bool(s[k]))
   check(Object.keys(s).every((k) => Object.hasOwn(defaults(), k)))
+  s.language = s.language === 'ko' ? 'ko' : 'en'
   p.settings = Object.assign(defaults(), { quality: s.low ? 0 : 1 }, s)
   shape(p.settings, Object.keys(defaults()).join(' '))
   check(
@@ -256,6 +258,8 @@ export function validate(raw: unknown): Save {
   if (v.run !== null) {
     shape(v.run, 'entry latest')
     const { entry, latest } = v.run
+    decodePoint(entry)
+    decodePoint(latest)
     validatePoint(entry)
     validatePoint(latest)
     check(

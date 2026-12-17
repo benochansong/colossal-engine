@@ -1,3 +1,4 @@
+import { source, display, t as translate } from './i18n.ts'
 import { damage, absorbed, levels, selector } from './difficulty.ts'
 import { ascend, retryNorth } from './expedition.ts'
 import { report, finish } from './finale.ts'
@@ -27,7 +28,7 @@ import { impact } from './combat.ts'
 const el = (id: string) => document.getElementById(id)!
 function label(id: string, value: string) {
   const e = el(id)
-  if (e.textContent !== value) e.textContent = value
+  if (source(e) !== value) e.textContent = value
 }
 import { defaults, settings } from './options.ts'
 export function ui(
@@ -59,7 +60,7 @@ export function ui(
   }
   el('nextRegion').onclick = () => {
     try {
-      if (enter(g, el('stats').textContent || '', prepare)) reset()
+      if (enter(g, source(el('stats')) || '', prepare)) reset()
     } catch (error) {
       console.error(error)
       label('exitNote', '지역 준비 실패 · 계속 버튼으로 다시 시도하세요.')
@@ -188,7 +189,8 @@ export function ui(
             Array(4).fill('미측정')),
         )
       const html = rows.map((v) => '<span>' + v + '</span>').join('')
-      if (el('records').innerHTML !== html) el('records').innerHTML = html
+      if (el('records').innerHTML !== display(html))
+        el('records').innerHTML = html
       return
     }
     if (g.mode === 'preview') return updateDeck()
@@ -396,7 +398,7 @@ export function ui(
           card('bridge') +
           card('canal') +
           '</section><small>순수 주행 예상 · 정차, 가속, 굽이, 회수 제외</small>'
-        if (fork.innerHTML !== html) fork.innerHTML = html
+        if (fork.innerHTML !== display(html)) fork.innerHTML = html
       }
       if (fight) {
         if (!g.waveSeq) {
@@ -470,10 +472,23 @@ export function ui(
           : '') +
       Math.ceil(d) +
       ' m'
-    if (m.lastElementChild!.textContent !== markerLabel)
+    if (source(m.lastElementChild!) !== markerLabel)
       m.lastElementChild!.textContent = markerLabel
     el('notice').hidden = g.notice <= 0
-    label('notice', g.message)
+    label(
+      'notice',
+      g.noticeKey
+        ? translate(
+            g.noticeKey,
+            g.noticeKey === 'block'
+              ? {
+                  ...g.noticeParams,
+                  side: display(String(g.noticeParams.side)),
+                }
+              : g.noticeParams,
+          )
+        : g.message,
+    )
     const t = g.trial
     const bay = distance(g.p, C.start) <= course.garage && !g.engaged
     const trial = h.active

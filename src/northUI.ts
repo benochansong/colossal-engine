@@ -1,3 +1,4 @@
+import { source as originalText } from './i18n.ts'
 import { distance } from './config.ts'
 import type { Game } from './state.ts'
 import { pads, phases, sheltered } from './ring.ts'
@@ -5,7 +6,7 @@ import { shielded } from './finale.ts'
 import { online } from './power.ts'
 const el = (id: string) => document.getElementById(id)!
 const text = (id: string, s: string) => {
-  if (el(id).textContent !== s) el(id).textContent = s
+  if (originalText(el(id)) !== s) el(id).textContent = s
 }
 export const announcement =
   '미납 통행료가 있습니다. 마지막 화물의 인도를 요청합니다.'

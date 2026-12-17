@@ -45,7 +45,10 @@ export function hazard(g: Game, id: number) {
       g.blocks++
       tell(
         g,
-        '측면 방어 · ' + absorbed(g, 12) + ' 흡수 · 코어 −' + damage(g, 4),
+        {
+          key: 'sideBlock',
+          params: { amount: absorbed(g, 12), loss: damage(g, 4) },
+        },
         'block',
       )
     } else {
@@ -65,7 +68,7 @@ export function hazard(g: Game, id: number) {
     tell(g, '기둥 엄폐 · 피해 없음', 'block')
   } else {
     loss = 10
-    tell(g, '소금 폭풍 · 코어 −' + damage(g, 10), 'hit')
+    tell(g, { key: 'storm', params: { amount: damage(g, 10) } }, 'hit')
   }
   if (loss) g.flash = 0.32
   g.hp = Math.max(0, g.hp - damage(g, loss))
@@ -128,7 +131,11 @@ export function capture(g: Game, dt: number) {
     silence(g)
     n.unseal = 3
   }
-  tell(g, '신호기 ' + n.count + ' 점유 · 남은 잠금 ' + (3 - n.count), 'collect')
+  tell(
+    g,
+    { key: 'beacons', params: { count: n.count, locks: 3 - n.count } },
+    'collect',
+  )
 }
 export function finish(g: Game) {
   if (g.mode !== 'ending') return

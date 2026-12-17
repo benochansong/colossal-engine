@@ -26,6 +26,7 @@ try {
       )
     }, t)
   await p.goto(server.resolvedUrls.local[0] + '?test')
+  await p.click('#languages [data-lang=ko]')
   await click('start')
   await p.evaluate(async () => {
     const v = simulation.vault
@@ -50,7 +51,10 @@ try {
     })
   })
   await p.reload()
+  await p.waitForSelector('#start:enabled')
+  assert.equal(await p.getAttribute('html', 'lang'), 'en')
   await click('options')
+  await p.click('#archive [data-lang=ko]')
   await p.locator('#archive select').selectOption('0')
   await p.getByText('섬광 줄이기').click()
   await p.getByText('음소거', { exact: true }).click()

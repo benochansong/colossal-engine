@@ -1,3 +1,4 @@
+import { source, display } from './i18n.ts'
 import { apply, cancel, close, openDeck } from './assembly.ts'
 import { type Game } from './state.ts'
 import {
@@ -18,7 +19,7 @@ import {
 const el = (id: string) => document.getElementById(id)!
 const button = (id: string) => el(id) as HTMLButtonElement
 const label = (id: string, value: string) => {
-  if (el(id).textContent !== value) el(id).textContent = value
+  if (source(el(id)) !== value) el(id).textContent = value
 }
 const types = ['shield', 'generator', 'turret', 'crane', 'drone'] as const
 export function editorUI(g: Game) {
@@ -129,7 +130,8 @@ export function editorUI(g: Game) {
               ? '⊘'
               : '✓'
       }
-      b.title = reason || name || '빈칸'
+      const title = display(reason || name || '빈칸')
+      if (b.title !== title) b.title = title
     }
     el('operations').hidden = !selected
     button('move').disabled =

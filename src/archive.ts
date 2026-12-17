@@ -1,3 +1,5 @@
+import { language, t } from './i18n.ts'
+import { encodeSave } from './wire.ts'
 import { cells, parts, begin, initial } from './deck.ts'
 import {
   proposalFor,
@@ -48,6 +50,7 @@ export function archive(g: Game, v: Vault, clear: () => void) {
   dlg.onclose = clear
   document.getElementById('controlsGuide')!.onclick = () => {
     open('새벽호 조작 안내')
+    el('p', t('viewFullscreen', {}, 'ko'))
     for (const [group, lines] of [
       [
         '주행과 시점',
@@ -121,7 +124,9 @@ export function archive(g: Game, v: Vault, clear: () => void) {
       index?: number,
     ) {
       const card = el('article')
-      el('strong', plan.name + '　' + (available ? '등록됨' : '잠김'), card)
+      const heading = el('strong', '', card)
+      el('span', plan.name, heading).translate = index === undefined
+      heading.append('　' + (available ? '등록됨' : '잠김'))
       el('small', source, card)
       const info = proposalFor(
         load ? g.editor! : begin(initial(), 0, false),
@@ -162,7 +167,7 @@ export function archive(g: Game, v: Vault, clear: () => void) {
         btn(
           '삭제',
           () =>
-            confirm('도안 삭제', plan.name + ' 도안을 삭제할까요?', () => {
+            confirm('도안 삭제', t('deletePlan'), () => {
               p.plans.splice(index, 1)
               v.write()
               book()
@@ -213,7 +218,9 @@ export function archive(g: Game, v: Vault, clear: () => void) {
     const input = el('input')
     input.maxLength = 32
     input.value =
-      rename === undefined ? '새벽호 ' + (plans.length + 1) : plans[rename].name
+      rename === undefined
+        ? t('newName', { number: plans.length + 1 })
+        : plans[rename].name
     input.setAttribute('aria-label', '도안 이름')
     input.select()
     const save = (i: number) => {
@@ -226,18 +233,19 @@ export function archive(g: Game, v: Vault, clear: () => void) {
       btn('등록', () => save(rename ?? plans.length))
     else {
       el('p', '보관함이 가득 찼습니다. 교체할 도안을 선택하세요.')
-      plans.forEach((old, i) =>
-        btn(old.name, () => {
-          if (!input.value.trim()) return
-          open('도안 덮어쓰기')
-          el('p', '기존 · ' + old.name)
-          grid(old.layout, dlg)
-          el('p', '변경 · ' + input.value.trim())
-          grid(d, dlg)
-          const cancel = btn('취소', close)
-          btn('교체 확정', () => save(i))
-          cancel.focus()
-        }),
+      plans.forEach(
+        (old, i) =>
+          (btn(old.name, () => {
+            if (!input.value.trim()) return
+            open('도안 덮어쓰기')
+            el('span', old.name, el('p', '기존 · ')).translate = false
+            grid(old.layout, dlg)
+            el('span', input.value.trim(), el('p', '변경 · ')).translate = false
+            grid(d, dlg)
+            const cancel = btn('취소', close)
+            btn('교체 확정', () => save(i))
+            cancel.focus()
+          }).translate = false),
       )
     }
   }
@@ -269,7 +277,7 @@ export function archive(g: Game, v: Vault, clear: () => void) {
     const note = el('p')
     btn('저장 파일 내보내기', () => {
       try {
-        const json = JSON.stringify(v.exportFile(), null, 2)
+        const json = JSON.stringify(encodeSave(v.exportFile()), null, 2)
         const a = document.createElement('a')
         a.href = URL.createObjectURL(
           new Blob([json], { type: 'application/json' }),
@@ -291,6 +299,10 @@ export function archive(g: Game, v: Vault, clear: () => void) {
       file.value = ''
       try {
         const imported = validate(JSON.parse(await f.text()))
+        const keep = document.createElement('input')
+        keep.type = 'checkbox'
+        keep.checked = true
+        keep.id = 'keepLanguage'
         confirm(
           '저장 파일 가져오기',
           '현재 기록\n' +
@@ -299,10 +311,14 @@ export function archive(g: Game, v: Vault, clear: () => void) {
             describeData(imported) +
             '\n\n확인하면 도감과 원정을 교체하고 제목으로 돌아갑니다.',
           async () => {
+            if (keep.checked) imported.profile.settings.language = language()
             if (await v.write(imported, v.recoverable)) location.reload()
             else storage()
           },
         )
+        const choice = el('label', t('keep'))
+        choice.prepend(keep)
+        dlg.insertBefore(choice, document.getElementById('decline'))
       } catch (e) {
         note.textContent =
           '가져오기 실패 · ' +

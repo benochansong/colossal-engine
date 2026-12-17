@@ -7,7 +7,7 @@ import { createServer } from 'node:http'
 import { chromium } from 'playwright-core'
 import { unzipSync, zipSync } from 'three/addons/libs/fflate.module.js'
 import { publicFlight } from './public-flight.mjs'
-const path = 'release/COLOSSAL_ENGINE_itchio.zip'
+const path = 'release/COLOSSAL_ENGINE_EN_KO_itchio.zip'
 const zip = readFileSync(path),
   sha256 = createHash('sha256').update(zip).digest('hex')
 const root = mkdtempSync(join(tmpdir(), 'colossal-'))
@@ -124,7 +124,7 @@ async function menus(p, f) {
   await click('free')
   await click('shield')
   await click('A2')
-  assert.match(await f.innerText('#build'), /좌현/)
+  assert.match(await f.innerText('#build'), /Left/)
   await click('install')
   await click('home')
 }
@@ -141,6 +141,18 @@ try {
   await p.goto(url + '/frame')
   const f = p.frames().find((x) => x.url() === url + nested)
   await ready(f)
+  assert.equal(await f.getAttribute('html', 'lang'), 'en')
+  for (const lang of ['ko', 'en']) {
+    await f.click('#languages [data-lang=' + lang + ']')
+    await f.waitForFunction(
+      (lang) =>
+        document
+          .querySelector('#saveState')
+          .innerText.includes(lang === 'ko' ? '저장 완료' : 'Saved'),
+      lang,
+    )
+    assert.equal(await f.getAttribute('html', 'lang'), lang)
+  }
   await p.screenshot({ path: '.tools/embed.jpg' })
   await menus(p, f)
   await p.click('button')
@@ -169,7 +181,7 @@ try {
   await f.click('#sound')
   await f.click('#saveNow')
   await f.waitForFunction(() =>
-    document.querySelector('#saveState').innerText.includes('저장 완료'),
+    document.querySelector('#saveState').innerText.includes('Saved'),
   )
   await p.reload()
   const next = p.frames().find((x) => x.url() === url + nested)
@@ -183,10 +195,23 @@ try {
   await next.waitForSelector('#drive')
   await p.close()
   console.log('iframe, fullscreen, audio, save, resume and restart OK')
-  const run = await page()
-  const outcomes = await publicFlight(run, url + nested, (name) =>
-    run.screenshot({ path: 'release/' + name + '.jpg', quality: 92 }),
-  )
+  const outcomes = {}
+  for (const lang of ['en', 'ko']) {
+    const run = await page()
+    outcomes[lang] = await publicFlight(
+      run,
+      url + nested,
+      async (name) => {
+        console.log(lang, name)
+        await run.screenshot({
+          path: 'release/' + lang + '-' + name + '.jpg',
+          quality: 92,
+        })
+      },
+      lang,
+    )
+    await run.close()
+  }
   assert.deepEqual(errors, [])
   const report = {
     path,
@@ -197,7 +222,10 @@ try {
     outcomes,
     errors,
   }
-  writeFileSync('release/verified.json', JSON.stringify(report, null, 2) + '\n')
+  writeFileSync(
+    'release/verified16.json',
+    JSON.stringify(report, null, 2) + '\n',
+  )
   console.log(sha256)
 } finally {
   console.log(errors)

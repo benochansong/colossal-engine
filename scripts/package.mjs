@@ -10,7 +10,7 @@ import {
 import { createHash } from 'node:crypto'
 import { zipSync, unzipSync } from 'three/addons/libs/fflate.module.js'
 import assert from 'node:assert/strict'
-const target = 'release/COLOSSAL_ENGINE_itchio.zip'
+const target = 'release/COLOSSAL_ENGINE_EN_KO_itchio.zip'
 const digest = (buf) => createHash('sha256').update(buf).digest('hex')
 const entries = { 'index.html': readFileSync('dist/index.html') }
 assert.deepEqual(

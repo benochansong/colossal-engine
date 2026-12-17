@@ -1,3 +1,4 @@
+import { source } from './i18n.ts'
 import { canAuto } from './service.ts'
 import { parts } from './deck.ts'
 import { manage, forecast, type Grid } from './power.ts'
@@ -9,7 +10,7 @@ const status = (n: number) =>
   n === parts.generator.supply ? '정상' : n ? '출력 저하' : '정지'
 const label = (id: string, text: string) => {
   const item = el(id)
-  if (item.textContent !== text) item.textContent = text
+  if (source(item) !== text) item.textContent = text
 }
 const show = (id: string, text: string) => {
   label(id, text)

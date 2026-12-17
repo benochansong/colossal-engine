@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "vite",
     "package": "vite build --base=./ && node scripts/package.mjs",
+    "test:language": "node tests/language.mjs && node tests/save.mjs --ko",
     "test:zip": "node tests/zip.mjs",
     "check": "tsc --noEmit",
     "build": "vite build --base=./",

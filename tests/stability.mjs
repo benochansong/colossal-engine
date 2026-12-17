@@ -40,6 +40,7 @@ try {
   const errors = []
   p.on('pageerror', (e) => errors.push(e.message))
   await p.goto(server.resolvedUrls.local[0] + '?test')
+  await p.waitForFunction(() => !!window.simulation)
   const click = (id) => p.click('#' + id),
     press = (k) => p.keyboard.press(k),
     read = () => p.evaluate(() => simulation.g)

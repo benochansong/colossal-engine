@@ -1,3 +1,4 @@
+import { source as originalText } from './i18n.ts'
 import { selector, levels } from './difficulty.ts'
 import { mount } from './garage.ts'
 import { foes, opponents, stages, bell, type Foe } from './opponents.ts'
@@ -35,7 +36,7 @@ export function duel(foe: Foe, kind: Drive, side: -1 | 1) {
 }
 const el = (id: string) => document.getElementById(id)!
 function text(id: string, value: string) {
-  if (el(id).textContent !== value) el(id).textContent = value
+  if (originalText(el(id)) !== value) el(id).textContent = value
 }
 export function trainingUI(g: Game, reset: () => void, begin: () => void) {
   let foe: Foe = 'saw',

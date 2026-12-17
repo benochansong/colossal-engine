@@ -60,7 +60,10 @@ export function strike(g: Game, id: number) {
     g.ai.success++
     tell(
       g,
-      (g.side < 0 ? '좌현' : '우현') + ' 방어 · ' + absorbed(g) + ' 흡수',
+      {
+        key: 'block',
+        params: { side: g.side < 0 ? '좌현' : '우현', amount: absorbed(g) },
+      },
       'block',
     )
   } else {

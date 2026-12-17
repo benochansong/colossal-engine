@@ -1,3 +1,5 @@
+import { locale } from './i18n.ts'
+import { encodeSave } from './wire.ts'
 import { blank, type Data } from './checkpoint.ts'
 import { validate, type Save } from './validation.ts'
 export const databaseName = 'colossal-engine'
@@ -46,7 +48,7 @@ export class Vault {
         ? '저장 실패 · ' + this.error
         : this.saved
           ? '저장 완료 · ' +
-            new Date(this.saved.savedAt).toLocaleString('ko-KR')
+            new Date(this.saved.savedAt).toLocaleString(locale())
           : '저장 기록 없음'
   }
   async open() {
@@ -139,7 +141,7 @@ export class Vault {
             }
             try {
               if (current && !recover) store.put(current, 'backup')
-              store.put(next, 'main')
+              store.put(encodeSave(next), 'main')
             } catch {
               tx.abort()
             }

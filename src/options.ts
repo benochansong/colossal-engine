@@ -1,3 +1,4 @@
+import { picker, t, type Language } from './i18n.ts'
 export const volumes = {
   master: '전체',
   music: '음악',
@@ -7,6 +8,7 @@ export const volumes = {
 }
 export type Channel = keyof typeof volumes
 export const defaults = () => ({
+  language: 'en' as Language,
   sound: true,
   shake: true,
   low: false,
@@ -26,7 +28,7 @@ export function settings(p: Options) {
   function show() {
     dialog.replaceChildren()
     const title = document.createElement('h2')
-    title.textContent = '화면과 음향'
+    title.textContent = '설정'
     dialog.append(title)
     function row(name: string, control: HTMLElement) {
       const label = document.createElement('label')
@@ -34,6 +36,12 @@ export function settings(p: Options) {
       label.append(name, control)
       dialog.append(label)
     }
+    const langs = document.createElement('div')
+    picker(langs)
+    row(t('language', {}, 'ko'), langs)
+    const note = document.createElement('small')
+    note.id = 'settingsNote'
+    dialog.append(note)
     const quality = document.createElement('select')
     ;['낮음', '보통', '높음'].forEach((x, i) =>
       quality.add(new Option(x, String(i))),
@@ -72,6 +80,14 @@ export function settings(p: Options) {
       wrap.append(slider, read)
       row(volumes[key], wrap)
     }
+    const credits = document.createElement('p')
+    credits.textContent =
+      t('credits', {}, 'ko') +
+      ' · COLOSSAL ENGINE / Three.js / Anton / Noto Sans KR'
+    dialog.append(credits)
+    const voice = document.createElement('p')
+    voice.textContent = t('controlsVoice', {}, 'ko')
+    dialog.append(voice)
     const close = document.createElement('button')
     close.textContent = '닫기'
     close.onclick = () => dialog.close()

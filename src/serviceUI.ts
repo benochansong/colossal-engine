@@ -1,3 +1,4 @@
+import { source as originalText } from './i18n.ts'
 import { C } from './config.ts'
 import { cells, parts } from './deck.ts'
 import { condition, experiment, find, request, selected } from './service.ts'
@@ -6,7 +7,7 @@ import type { Game } from './state.ts'
 
 const el = (id: string) => document.getElementById(id)!
 function label(id: string, text: string) {
-  if (el(id).textContent !== text) el(id).textContent = text
+  if (originalText(el(id)) !== text) el(id).textContent = text
 }
 const names = {
   shield: '방어막',

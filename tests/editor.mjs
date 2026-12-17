@@ -32,6 +32,7 @@ try {
   for (const width of [1280, 1920]) {
     await p.setViewportSize({ width, height: (width * 9) / 16 })
     await p.goto(server.resolvedUrls.local[0] + '?test')
+    await p.click('#languages [data-lang=ko]')
     await p.waitForFunction(() => window.simulation)
     await click('free')
     await click('shield')

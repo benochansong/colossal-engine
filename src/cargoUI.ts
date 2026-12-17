@@ -1,3 +1,4 @@
+import { source as originalText } from './i18n.ts'
 import { drives } from './config.ts'
 import {
   slot,
@@ -15,7 +16,7 @@ import {
 import type { Game } from './state.ts'
 const el = (id: string) => document.getElementById(id)!
 const label = (id: string, t: string) => {
-  if (el(id).textContent !== t) el(id).textContent = t
+  if (originalText(el(id)) !== t) el(id).textContent = t
 }
 const amount = (s: number, c: number) => '고철 ' + s + '　회로 ' + c
 const gain = (i: Prize) => {

@@ -34,6 +34,7 @@ try {
     await p.screenshot({ path: 'dist/' + name + '.jpg', quality: 90 })
   }
   await p.goto(server.resolvedUrls.local[0] + '?test')
+  await p.click('#languages [data-lang=ko]')
   await click('duel')
   for (const width of [1280, 1920]) {
     await p.setViewportSize({ width, height: (width * 9) / 16 })

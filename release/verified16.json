@@ -1,0 +1,25 @@
+{
+  "path": "release/COLOSSAL_ENGINE_EN_KO_itchio.zip",
+  "sha256": "ca8d5acd409724628ab16dc1589570577d0c5d5e07314ea37417441071fe3675",
+  "bytes": 4012664,
+  "names": [
+    "index.html",
+    "licenses/three.txt",
+    "licenses/anton.txt",
+    "licenses/noto_kr.txt"
+  ],
+  "browser": "159.0.8154.108",
+  "outcomes": {
+    "en": [
+      "You brought the drive to the water tower.\nElapsed 1 min 41 s\nBlocks 12 · Damage absorbed 144\nCore repairs 0 · Broken modules 0\nModule repairs · Manual 0 · Drone 0 · Emergency 0\nManual scrap 30 · Circuits 0　 / Auto scrap 0\nCrafted Side Shield\nDrone repairs 0 · Scrap left 10 · Circuits 0\nRecovered Auxiliary Drive (equipped)\nScrap gained 0 · Circuits 0\nFinal gear Auxiliary Drive",
+      "Northern Lift reached\nFlooded Shortcut　180.2m · 18.28s\nEntry supply +15 / Crate Scrap +5 · Circuits +1\nFloods dodged 3 · Region time 101.3s\nScrap left 30 · Circuits 1\nRecovered Auxiliary Drive (stored) · Flotation Plate (equipped)\nScrap gained 0 · Circuits 0\nFinal gear Flotation Plate",
+      "Salt Flats　101.2s · Core 52 · Repair cost 0 · Blocks 12\nIndustrial Zone　101.3s · Core 40 · Repair cost 0 · Blocks 0\nNorthern Water Tower　80.0s · Core 36 · Repair cost 0 · Blocks 1\nStandard · Total 282.6s · Repair cost 0 Scrap\nFlooded Shortcut　/　Tracks · Flotation Plate\nCapture time #1 4.0s · #2 5.0s · #3 6.0s\nFinal battle • Blocks 1 · Cover 2 · Relay blocks 1\nGained Greenhouse Collector · Greenhouse Escort Blueprint"
+    ],
+    "ko": [
+      "구동기를 싣고 집수탑에 도착했습니다.\n경과 시간　1분 41초\n방어 성공　12회　 /　흡수량 144\n코어 수리　0회　 /　파손　0회\n모듈 정비　수동 0회 · 드론 파견 0회 · 비상 0회\n수동 회수　고철 30 · 회로 0　 /　자동 회수　고철 0\n제작　측면 방어막\n드론 복구　0회　 /　잔여 고철 10 · 회로 0\n회수 부품　보조 구동기 장착\n분해 수익　고철 0 · 회로 0\n최종 장비　보조 구동기",
+      "북부 승강장 도착\n침수 지름길　180.2m · 18.28초\n입구 보급 +15　 /　상자 고철 +5 · 회로 +1\n방류 회피 3회　 /　지역 경과 101.3초\n잔여 고철 30 · 회로 1\n회수 부품　보조 구동기 보관 · 부력판 장착\n분해 수익　고철 0 · 회로 0\n최종 장비　부력판",
+      "소금 평원　101.2초 · 코어 52 · 정비비 0 · 방어 12회\n공업지대　101.3초 · 코어 40 · 정비비 0 · 방어 0회\n북부 집수탑　80.0초 · 코어 36 · 정비비 0 · 방어 1회\n표준 · 원정 합계　282.6초 · 정비비 0 고철\n침수 지름길　/　무한궤도 · 부력판\n점유 체류　1번 4.0초 · 2번 5.0초 · 3번 6.0초\n최종전　방어 1 · 엄폐 2 · 중계기 차단 1\n획득　온실용 집수 장치 · 온실 호송형 설계도"
+    ]
+  },
+  "errors": []
+}

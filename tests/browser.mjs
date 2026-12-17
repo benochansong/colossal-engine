@@ -26,6 +26,7 @@ try {
     }
   })
   await p.goto(server.resolvedUrls.local[0] + '?test')
+  await p.click('#languages [data-lang=ko]')
   await p.waitForFunction(() => window.simulation)
   const read = () => p.evaluate(() => simulation.g)
   const wait = (t) => p.evaluate((t) => simulation.advance(t), t)

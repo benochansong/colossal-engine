@@ -1,3 +1,4 @@
+import { type Key, type Params, t } from './i18n.ts'
 import type { Difficulty } from './difficulty.ts'
 import { north } from './ring.ts'
 import { port } from './port.ts'
@@ -109,13 +110,22 @@ export function fresh() {
     pulse: 0,
     flash: 0,
     message: '',
+    noticeKey: null as Key | null,
+    noticeParams: {} as Params,
     notice: 0,
     cue: '',
   }
 }
 export type Game = ReturnType<typeof fresh>
-export function tell(g: Game, message: string, cue = '') {
-  g.message = message
+export function tell(
+  g: Game,
+  message: string | { key: Key; params: Params },
+  cue = '',
+) {
+  g.noticeKey = typeof message === 'string' ? null : message.key
+  g.noticeParams = typeof message === 'string' ? {} : message.params
+  g.message =
+    typeof message === 'string' ? message : t(message.key, message.params, 'ko')
   g.notice = 2
   g.cue = cue
 }

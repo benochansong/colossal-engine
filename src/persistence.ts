@@ -1,3 +1,4 @@
+import { localize, source, locale, t } from './i18n.ts'
 import { archive } from './archive.ts'
 import { Vault } from './vault.ts'
 import {
@@ -14,7 +15,7 @@ import { rememberEntrance } from './expedition.ts'
 import type { Game } from './state.ts'
 
 const button = (id: string) => document.getElementById(id) as HTMLButtonElement
-const date = (ms: number) => new Date(ms).toLocaleString('ko-KR')
+const date = (ms: number) => new Date(ms).toLocaleString(locale())
 function fingerprint(g: Game) {
   return JSON.stringify([
     g.kind,
@@ -187,6 +188,24 @@ export function persistence(
     button(id).disabled = true
   const ready = v.open().then(() => {
     Object.assign(settings, v.data.profile.settings)
+    if (v.recoverable && v.backup)
+      settings.language = v.data.profile.settings.language =
+        v.backup.profile.settings.language
+    const note = document.createElement('small')
+    note.id = 'languageNote'
+    note.setAttribute('role', 'status')
+    document.body.append(note)
+    let change = 0
+    localize(settings.language, async (lang) => {
+      const ticket = ++change
+      settings.language = v.data.profile.settings.language = lang
+      const ok = await v.write()
+      if (ticket !== change) return
+      until = performance.now() + 2200
+      note.textContent = ok ? '' : t('blocked', {}, 'ko')
+      const inner = document.getElementById('settingsNote')
+      if (inner) inner.textContent = note.textContent
+    })
     garden.checked = settings.garden
     for (const id of ['book', 'storage', 'options', 'free', 'duel', 'start'])
       button(id).disabled = false
@@ -200,7 +219,7 @@ export function persistence(
     if (!v.ready) return
     const { profile, run } = v.data
     const label = (id: string, value: string) => {
-      if (button(id).textContent !== value) button(id).textContent = value
+      if (source(button(id)) !== value) button(id).textContent = value
     }
     if (g.mode === 'title') {
       button('continueRun').hidden = !run

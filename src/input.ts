@@ -28,6 +28,10 @@ export function input(
   document.addEventListener('visibilitychange', clear)
   window.addEventListener('keydown', (e) => {
     if (
+      (e.code === 'Space' &&
+        e.target instanceof HTMLButtonElement &&
+        e.target.matches(':focus-visible') &&
+        e.target.getClientRects().length > 0) ||
       document.getElementById('archive')?.hasAttribute('open') ||
       (e.target instanceof HTMLElement &&
         e.target.closest('input, textarea, select, [contenteditable]')) ||

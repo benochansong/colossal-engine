@@ -1,3 +1,4 @@
+import { signText } from './i18n.ts'
 import { returning } from './inventory.ts'
 import * as T from 'three'
 import { bridge, elevation, paths, wet, lift } from './port.ts'
@@ -21,8 +22,8 @@ function sign(parent: T.Group, x: number, z: number, title: string, y = 7) {
   c.strokeRect(5, 5, 758, 134)
   c.font = 'bold 66px sans-serif'
   c.textAlign = 'center'
-  c.fillText(title, 384, 96, 722)
   const map = new T.CanvasTexture(canvas)
+  signText(map, c, title, 384, 96, 722)
   map.colorSpace = T.SRGBColorSpace
   const board = new T.Mesh(
     new T.PlaneGeometry(26, 5),

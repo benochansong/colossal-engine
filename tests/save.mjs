@@ -33,7 +33,16 @@ async function launch(folder) {
 }
 const click = (id) => p.click('#' + id),
   press = (k) => p.keyboard.press(k)
-const named = (t) => p.getByRole('button', { name: t, exact: true }).click()
+const korean = process.argv.includes('--ko')
+const words = {
+  등록: 'Save Design',
+  '닫기 ×': 'Close ×',
+  '저장 파일 내보내기': 'Export Save',
+  '저장 재시도': 'Retry Save',
+  '정상 백업 복구': 'Restore Backup',
+}
+const named = (t) =>
+  p.getByRole('button', { name: korean ? t : words[t], exact: true }).click()
 const flush = () =>
   p.evaluate(async () => {
     const v = simulation.vault
@@ -77,6 +86,7 @@ const corrupt = (version) =>
 try {
   await launch(first)
   assert.equal(await data(), null)
+  if (korean) await p.click('#languages [data-lang=ko]')
   await click('explore')
   await click('start')
   await p.evaluate(() => (simulation.g.p = { x: 0, z: 120 }))
@@ -129,6 +139,9 @@ try {
   await reload()
   await click('continueRun')
   await click('register')
+  await p.locator('#archive input').fill('톱니 Dawn <script>')
+  await p.keyboard.type(' W B R')
+  assert.equal(await p.evaluate(() => simulation.g.mode), 'won')
   await named('등록')
   await named('닫기 ×')
   await click('nextRegion')
@@ -192,18 +205,22 @@ try {
     mimeType: 'application/json',
     buffer: Buffer.from('{'),
   })
-  await p.getByText(/가져오기 실패/).waitFor()
+  await p.getByText(/Import failed/).waitFor()
   await upload()
   await click('decline')
   assert.equal(await data(), null)
   await click('storage')
   await upload()
+  assert.ok(await p.isChecked('#keepLanguage'))
+  if (korean) await p.uncheck('#keepLanguage')
   await Promise.all([p.waitForEvent('load'), click('accept')])
   await ready()
   const imported = await data()
   assert.deepEqual(imported.run, exported.run)
   assert.equal(imported.run.entry.difficulty, 'explore')
   assert.deepEqual(imported.profile, exported.profile)
+  assert.equal(imported.profile.plans[0].name, '톱니 Dawn <script> W B R')
+  assert.equal(await p.getAttribute('html', 'lang'), korean ? 'ko' : 'en')
   console.log('port, north, retry, import and profile OK')
   await click('continueRun')
   await p.evaluate(() => {
@@ -242,7 +259,10 @@ try {
   await p.waitForFunction(
     () => document.getElementById('archive').scrollTop > 0,
   )
-  await p.getByText('초안에 배치').first().click()
+  await p
+    .getByText(korean ? '초안에 배치' : 'Use in Draft')
+    .first()
+    .click()
   await click('install')
   const before = await data()
   assert.equal(before.run.latest.scrap, 10)
