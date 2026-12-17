@@ -1,3 +1,5 @@
+import { local, parts, type Item } from './deck.ts'
+import { change, stopService } from './service.ts'
 import { online, updateFault, endFault, waveFired } from './power.ts'
 import { C, distance, type Point } from './config.ts'
 import { fighting, tell, type Game } from './state.ts'
@@ -10,14 +12,69 @@ export function covered(g: Game) {
     C.threshold - 1e-10
   )
 }
-export function repair(g: Game) {
-  if (!fighting(g)) return tell(g, '교전 중에만 수리 가능')
-  if (g.repair > 0) return tell(g, '이미 수리 중입니다')
-  if (g.hp >= C.hp) return tell(g, '코어가 온전합니다')
-  if (g.scrap < C.repairCost) return tell(g, '수리용 고철 부족')
-  g.scrap -= C.repairCost
-  g.repairs++
-  g.repair = C.duration
+export function impact(g: Game) {
+  const d = distance(g.p, g.enemy)
+  const blocked = online(g, 'shield') && covered(g)
+  let target: Item | undefined
+  if (d > C.waveRange || blocked)
+    return { outside: d > C.waveRange, blocked, target: undefined }
+  const dx = g.enemy.x - g.p.x,
+    dz = g.enemy.z - g.p.z,
+    c = Math.cos(g.yaw),
+    s = Math.sin(g.yaw)
+  const x = d ? (dx * c + dz * s) / d : 0,
+    z = d ? (dz * c - dx * s) / d : -1
+  const scores = g.deck
+    .filter((p) => p.hp > 0 && p.kind !== 'core')
+    .map((p) => {
+      const v = local(p.cell)
+      return { p, score: x * v.x + z * v.z, r: v.x * v.x + v.z * v.z }
+    })
+  scores.sort(
+    (a, b) =>
+      (Math.abs(a.score - b.score) > 1e-8 ? b.score - a.score : 0) ||
+      a.r - b.r ||
+      Number(a.p.cell[1]) - Number(b.p.cell[1]) ||
+      a.p.cell.localeCompare(b.p.cell),
+  )
+  target = scores[0]?.p
+  return { outside: false, blocked: false, target }
+}
+export function strike(g: Game, id: number) {
+  if (!fighting(g) || g.mode !== 'drive' || g.processed.includes(id)) return
+  g.processed.push(id)
+  const { outside, blocked, target } = impact(g)
+  if (outside) return tell(g, '범위 이탈 · 피해 없음')
+  g.pulse = 1
+  g.flash = 0.32
+  if (blocked) {
+    g.hp -= C.blocked
+    g.blocks++
+    tell(g, '방어 성공 · 12 흡수', 'block')
+  } else {
+    g.hp -= C.hit
+    if (target) change(g, target, target.hp - C.moduleHit)
+    tell(
+      g,
+      '코어 손상 −16' +
+        (target
+          ? ' · ' +
+            target.cell +
+            ' ' +
+            parts[target.kind].name +
+            (target.hp ? ' −20' : ' 파손')
+          : ''),
+      'hit',
+    )
+  }
+  g.hp = Math.max(0, g.hp)
+  g.deck.find((p) => p.kind === 'core')!.hp = g.hp
+  if (!g.hp) {
+    g.mode = 'lost'
+    stopService(g)
+    return
+  }
+  waveFired(g)
 }
 export function combat(
   g: Game,
@@ -33,8 +90,8 @@ export function combat(
   }
   if (fighting(g)) {
     updateFault(g, dt)
-    const x = (p.x - e.x) / d,
-      z = (p.z - e.z) / d
+    const x = d ? (p.x - e.x) / d : 0,
+      z = d ? (p.z - e.z) / d : 1
     const v = d > C.far ? C.chase : d < C.near ? -C.chase : 0
     move(
       e,
@@ -77,32 +134,7 @@ export function combat(
       tell(g, '톱니 정지 · 잔해로 접근하세요', 'collect')
     } else if ((g.wave -= dt) <= 1e-8) {
       g.wave = C.period
-      if (range <= C.waveRange) {
-        g.pulse = 1
-        g.flash = 0.32
-        if (online(g, 'shield') && covered(g)) {
-          g.hp -= C.blocked
-          g.blocks++
-          tell(g, '방어 성공 · 12 흡수', 'block')
-        } else {
-          g.hp -= C.hit
-          tell(g, '코어 손상 −16', 'hit')
-        }
-        if (g.hp <= 0) {
-          g.hp = 0
-          g.mode = 'lost'
-          g.bus.panel = false
-          g.repair = 0
-          return
-        }
-        waveFired(g)
-      } else tell(g, '범위 이탈 · 피해 없음')
+      strike(g, ++g.waveSeq)
     }
-  }
-  if (g.repair > 0) {
-    const t = Math.min(dt, g.repair)
-    g.hp = Math.min(C.hp, g.hp + (C.heal * t) / C.duration)
-    g.repair -= t
-    if (g.repair < 1e-8) g.repair = 0
   }
 }

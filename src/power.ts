@@ -43,7 +43,7 @@ export function forecast(g: Game, id: string, output: number) {
     )
     .join(' · ')
 }
-function refresh(g: Game, settings: Settings) {
+export function refresh(g: Game, settings: Settings) {
   const b = g.bus,
     prev = b.grid
   b.settings = settings
@@ -52,7 +52,16 @@ function refresh(g: Game, settings: Settings) {
     g.craneTarget = ''
     g.craneClock = 0
   }
-  if (!online(g, 'drone')) g.droneClock = 0
+  if (
+    !online(g, 'drone') ||
+    (g.automatic &&
+      (b.grid.generators.find((p) => p.id === 'base-generator')?.hp ?? 0) <=
+        C.critical)
+  ) {
+    g.droneClock = 0
+    g.droneId = ''
+    g.automatic = false
+  }
   const diff = changes(prev, b.grid)
   const gen = b.grid.generators.filter((a) =>
     prev.generators.some((z) => a.id === z.id && z.output !== a.output),
@@ -71,6 +80,12 @@ function refresh(g: Game, settings: Settings) {
   b.prediction = b.warning ? forecast(g, 'base-generator', C.reduced) : ''
 }
 export function reconcile(g: Game, reset: boolean) {
+  if (reset && g.practice) {
+    g.blink = ''
+    g.blinkUntil = 0
+  }
+  if (reset && g.practice)
+    for (const p of g.deck) if (p.kind !== 'core') p.hp = C.moduleHP
   const s = g.bus.settings
   const keep = (id: string) => g.deck.some((p) => p.id === id)
   refresh(
@@ -91,7 +106,7 @@ function setOutput(g: Game, id: string, value: number) {
   const gen = g.bus.grid.generators.find((p) => p.id === id)
   if (
     !gen ||
-    gen.output === value ||
+    gen.cap === value ||
     ![0, C.reduced, parts.generator.supply].includes(value)
   )
     return
@@ -121,12 +136,7 @@ export function manage(
     })
   } else if (cmd === 'all' && s.off.length) refresh(g, { ...s, off: [] })
   else if (g.practice && cmd === 'test') setOutput(g, id, output)
-  else if (
-    g.practice &&
-    cmd === 'reset' &&
-    (s.attack || s.off.length || Object.keys(s.outputs).length)
-  )
-    refresh(g, defaults())
+  else if (g.practice && cmd === 'reset') reconcile(g, true)
 }
 export function waveFired(g: Game) {
   const b = g.bus
@@ -151,6 +161,11 @@ export function updateFault(g: Game, dt: number) {
 }
 export function endFault(g: Game) {
   const b = g.bus
+  if (g.automatic) {
+    g.droneClock = 0
+    g.droneId = ''
+    g.automatic = false
+  }
   b.warning = b.reduced = 0
   b.prediction = ''
   setOutput(g, 'base-generator', parts.generator.supply)

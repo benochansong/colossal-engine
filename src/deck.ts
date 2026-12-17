@@ -31,6 +31,7 @@ export type Item = {
   kind: Kind
   cell: string
   paid: number
+  hp: number
   paidCircuits?: number
 }
 export type Deck = Item[]
@@ -41,9 +42,15 @@ export const cells = Array.from(
 )
 export function initial(): Deck {
   return [
-    { id: 'base-turret', kind: 'turret', cell: 'B1', paid: 0 },
-    { id: 'base-core', kind: 'core', cell: 'B2', paid: 0 },
-    { id: 'base-generator', kind: 'generator', cell: 'B3', paid: 0 },
+    { id: 'base-turret', kind: 'turret', cell: 'B1', paid: 0, hp: C.moduleHP },
+    { id: 'base-core', kind: 'core', cell: 'B2', paid: 0, hp: C.hp },
+    {
+      id: 'base-generator',
+      kind: 'generator',
+      cell: 'B3',
+      paid: 0,
+      hp: C.moduleHP,
+    },
   ]
 }
 export function direction(deck: Deck) {
@@ -60,12 +67,25 @@ export const defaults = (): Settings => ({
   off: [],
   outputs: {},
 })
-export type Status = '가동' | '전력 대기' | '수동 꺼짐'
-export function allocate(deck: Deck, settings = defaults()) {
+export function intrinsic(p: Item) {
+  return p.hp === 0 ? 0 : p.hp <= C.critical ? C.reduced : parts[p.kind].supply
+}
+export function local(cell: string) {
+  return { x: (cell.charCodeAt(0) - 66) * 6, z: (Number(cell[1]) - 2) * 8 }
+}
+export type Status = '파손' | '가동' | '전력 대기' | '수동 꺼짐'
+export function allocate(deck: Deck, settings = defaults(), design = false) {
   const { attack, off, outputs } = settings
   const generators = deck
     .filter((p) => parts[p.kind].supply)
-    .map((p) => ({ ...p, output: outputs[p.id] ?? parts[p.kind].supply }))
+    .map((p) => {
+      const cap = outputs[p.id] ?? parts[p.kind].supply
+      return {
+        ...p,
+        cap,
+        output: design ? parts[p.kind].supply : Math.min(cap, intrinsic(p)),
+      }
+    })
   const supply = generators.reduce((sum, p) => sum + p.output, 0)
   const rank = (p: Item) =>
     p.kind === 'drone'
@@ -87,13 +107,16 @@ export function allocate(deck: Deck, settings = defaults()) {
         rank(a) - rank(b) || order(a) - order(b) || a.id.localeCompare(b.id),
     )
     .map((p, i) => {
-      const requested = !off.includes(p.id),
+      const broken = !design && p.hp === 0,
+        requested = !broken && !off.includes(p.id),
         cost = parts[p.kind].use
-      const status: Status = !requested
-        ? '수동 꺼짐'
-        : used + cost <= supply
-          ? '가동'
-          : '전력 대기'
+      const status: Status = broken
+        ? '파손'
+        : !requested
+          ? '수동 꺼짐'
+          : used + cost <= supply
+            ? '가동'
+            : '전력 대기'
       if (requested) demand += cost
       if (status === '가동') used += cost
       return { ...p, requested, cost, status, priority: i + 1 }
@@ -108,7 +131,7 @@ export function allocate(deck: Deck, settings = defaults()) {
   }
 }
 export function totals(deck: Deck) {
-  const { supply, demand } = allocate(deck)
+  const { supply, demand } = allocate(deck, defaults(), true)
   return {
     supply,
     use: demand,
@@ -282,6 +305,7 @@ export function proposal(e: Editor, cell: string) {
       id: 'extra-' + seq,
       cell,
       kind: op.kind,
+      hp: C.moduleHP,
       paid: parts[op.kind].cost,
       paidCircuits: parts[op.kind].circuits,
     },

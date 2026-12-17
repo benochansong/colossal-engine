@@ -1,5 +1,5 @@
 import { C, distance, type Point } from './config.ts'
-import { endFault, online } from './power.ts'
+import { online } from './power.ts'
 import { tell, type Game } from './state.ts'
 
 export type Site = Point & {
@@ -122,7 +122,7 @@ export function manual(g: Game) {
   if (site) collect(g, site, false)
   else tell(g, '회수할 물자가 없습니다')
 }
-export function equipment(g: Game, dt: number, wasReduced: boolean) {
+export function equipment(g: Game, dt: number) {
   if (g.mode !== 'drive' || g.practice) return
   g.haul = Math.max(0, g.haul - dt)
   const site = online(g, 'crane') ? nearest(g, 'auto') : undefined
@@ -131,29 +131,4 @@ export function equipment(g: Game, dt: number, wasReduced: boolean) {
     g.craneTarget = site?.id ?? ''
   }
   if (site && (g.craneClock += dt) >= C.craneTime - 1e-8) collect(g, site, true)
-  // Run after combat so defeat, a destroyed enemy or natural recovery wins ties.
-  const maintaining =
-    g.bus.reduced > 0 &&
-    g.armor > 0 &&
-    online(g, 'drone') &&
-    g.bus.grid.generators.some(
-      (p) => p.id === 'base-generator' && p.output === C.reduced,
-    )
-  g.flight = Math.max(
-    0,
-    Math.min(1, g.flight + (maintaining ? 1 : -1) * dt * 1.8),
-  )
-  if (!maintaining || !wasReduced) {
-    g.droneClock = 0
-    return
-  }
-  g.droneClock = Math.min(C.droneTime, g.droneClock + dt)
-  if (g.droneClock >= C.droneTime - 1e-8 && g.scrap >= C.droneCost) {
-    g.scrap -= C.droneCost
-    g.restores++
-    g.droneClock = 0
-    endFault(g)
-    g.reward = '자동 정비 완료 · 고철 −' + C.droneCost
-    g.rewardTime = 2
-  }
 }

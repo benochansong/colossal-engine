@@ -1,4 +1,4 @@
-import { online } from './power.ts'
+import { canAuto } from './service.ts'
 import { parts } from './deck.ts'
 import { manage, forecast, type Grid } from './power.ts'
 import { C } from './config.ts'
@@ -27,12 +27,22 @@ function drawRows(g: Game) {
     row.innerHTML =
       '<b>' +
       p.cell +
-      '　발전기</b><span>⚡ ' +
-      status(p.output) +
+      '　발전기 ' +
+      p.hp +
+      '/' +
+      C.moduleHP +
+      '</b><span>⚡ ' +
+      (p.hp ? status(p.output) : '파손') +
       ' ' +
       p.output +
       '</span>'
     panel.append(row)
+    if (p.hp <= C.critical || p.cap < C.power) {
+      const cause = document.createElement('div')
+      cause.className = 'cause'
+      cause.id = 'cause-' + p.id
+      panel.append(cause)
+    }
     if (!g.practice) continue
     const buttons = document.createElement('div')
     buttons.className = 'switches'
@@ -40,7 +50,7 @@ function drawRows(g: Game) {
       const button = document.createElement('button')
       button.textContent = status(n) + ' ' + n
       button.id = 'test-' + p.cell + '-' + n
-      button.classList.toggle('chosen', n === p.output)
+      button.classList.toggle('chosen', n === p.cap)
       const preview = () =>
         label('prediction', forecast(g, p.id, n) || '가동 부품 변화 없음')
       button.onmouseenter = button.onfocus = preview
@@ -61,13 +71,19 @@ function drawRows(g: Game) {
       parts[p.kind].name +
       ' · ' +
       p.cost +
+      ' · ' +
+      p.hp +
+      '/' +
+      C.moduleHP +
       '</b><span>' +
       (p.requested ? (p.status === '가동' ? '● ' : '◷ ') : '○ ') +
       p.status +
       '</span>'
     const button = document.createElement('button')
     button.id = 'switch-' + p.cell
-    button.textContent = p.requested ? '끄기' : '켜기'
+    button.disabled = p.status === '파손'
+    button.textContent =
+      p.status === '파손' ? '파손' : p.requested ? '끄기' : '켜기'
     button.onclick = () => manage(g, 'switch', p.id)
     row.append(button)
     panel.append(row)
@@ -130,9 +146,15 @@ export function powerUI(g: Game) {
       )
       drawRows(g)
       const manual = []
-      if (!t.consumers.some((c) => c.kind === 'turret' && c.requested))
+      if (
+        t.consumers
+          .filter((c) => c.kind === 'turret')
+          .every((c) => c.status === '수동 꺼짐')
+      )
         manual.push('자동 공격 중지')
-      if (t.consumers.some((c) => c.kind === 'shield' && !c.requested))
+      if (
+        t.consumers.some((c) => c.kind === 'shield' && c.status === '수동 꺼짐')
+      )
         manual.push('방어막 수동 꺼짐')
       show(
         'offline',
@@ -144,6 +166,33 @@ export function powerUI(g: Game) {
       }
     }
     el('panel').hidden = !b.panel
+    for (const p of t.generators) {
+      const id = 'cause-' + p.id
+      if (el(id))
+        label(
+          id,
+          [
+            !p.hp
+              ? '파손으로 출력 0'
+              : p.hp <= C.critical
+                ? '내구도 손상으로 출력 ' + C.reduced
+                : '',
+            p.cap < C.power
+              ? g.practice
+                ? '시험 제한 ' + p.cap
+                : '일시 제한 ' +
+                  p.cap +
+                  ' · 남은 ' +
+                  b.reduced.toFixed(1) +
+                  '초'
+              : '',
+          ]
+            .filter(Boolean)
+            .join(' / '),
+        )
+    }
+    const base = t.generators.find((p) => p.id === 'base-generator')!
+    const predicted = t.supply - Math.max(0, base.output - C.reduced)
     show('powerToast', now < toastUntil ? b.notification : '')
     const waiting = t.consumers
       .filter((c) => c.status === '전력 대기')
@@ -157,17 +206,17 @@ export function powerUI(g: Game) {
             '초 뒤 출력 ' +
             t.supply +
             ' → ' +
-            (t.supply - parts.generator.supply + C.reduced) +
+            predicted +
             (b.prediction
               ? '\n' + b.prediction + ' 예정'
-              : t.generators.length > 1
+              : t.generators.some((i) => i.id !== base.id && i.output > 0)
                 ? '\n보조 발전기 가동 중 · 정지 예정 없음'
                 : '')
         : b.reduced
-          ? '⚡ 출력 저하 · 복구까지 ' +
+          ? '⚡ 일시 제한 · 해제까지 ' +
             b.reduced.toFixed(1) +
             '초' +
-            (online(g, 'drone')
+            (canAuto(g) && (!g.droneId || g.automatic)
               ? '\n자동 정비 · ' +
                 (g.scrap < C.droneCost
                   ? '고철 ' + C.droneCost + ' 부족'

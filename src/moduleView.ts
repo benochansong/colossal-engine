@@ -1,4 +1,5 @@
 import { rig, animateRig } from './equipmentView.ts'
+import { damageView } from './damageView.ts'
 import { C } from './config.ts'
 import * as T from 'three'
 import { direction, proposal, type Kind } from './deck.ts'
@@ -7,6 +8,7 @@ import type { Game } from './state.ts'
 
 // Share geometry across placements, keeping translucent copies out of committed models.
 export function moduleView(ship: ReturnType<typeof fortress>) {
+  const damage = damageView(ship.deck)
   const normal = new T.MeshBasicMaterial({ color: 0x65ffdc })
   const dim = new T.MeshBasicMaterial({ color: 0x263338 })
   const amber = new T.MeshBasicMaterial()
@@ -69,6 +71,7 @@ export function moduleView(ship: ReturnType<typeof fortress>) {
     return model
   }
   return (g: Game) => {
+    damage.reset()
     for (const pool of pools.values()) for (const m of pool) m.visible = false
     const e = g.editor,
       deck = e?.draft || g.deck
@@ -115,6 +118,7 @@ export function moduleView(ship: ReturnType<typeof fortress>) {
                 : dim
           }
       }
+      if (!e) damage.show(p, model, phase)
     }
     if (e?.op && e.hover && hover && !hover.reason) {
       place(e.op.kind, e.hover, true, true)

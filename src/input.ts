@@ -47,6 +47,7 @@ export function input(
         'Space',
         'KeyB',
         'KeyP',
+        'KeyH',
         'KeyQ',
         'KeyE',
         'KeyR',
@@ -66,7 +67,7 @@ export function input(
   window.addEventListener('keyup', (e) => keys.delete(e.code))
   window.addEventListener('contextmenu', (e) => e.preventDefault())
   window.addEventListener('mousedown', (e) => {
-    if ((e.target as HTMLElement)?.closest?.('button, #panel')) return
+    if ((e.target as HTMLElement)?.closest?.('button, #panel, #service')) return
     if (e.button === 2 && (g.mode === 'drive' || g.mode === 'preview'))
       view.drag = true
   })

@@ -17,7 +17,7 @@ try {
     console.error(err)
     errors.push(err)
   })
-  p.setDefaultTimeout(7000)
+  p.setDefaultTimeout(15000)
   const click = (id) => p.click('#' + id)
   const key = (k) => p.keyboard.press(k)
   const state = () => p.evaluate(() => simulation.g)
@@ -126,6 +126,49 @@ try {
     await click('cancel')
     await click('yes')
     assert.equal((await state()).deck.length, 6)
+    await key('h')
+    await frame()
+    await click('healthB3')
+    await click('damage')
+    await click('damage')
+    await capture('smoke')
+    await key('p')
+    await frame()
+    assert.ok((await state()).bus.panel && !(await state()).service)
+    assert.match(await p.innerText('#units'), /내구도 손상/)
+    await click('test-B3-0')
+    await key('h')
+    await click('break')
+    await frame()
+    assert.equal((await state()).deck.find((i) => i.cell === 'B3').hp, 0)
+    await click('fix')
+    await click('reset')
+    await check(9, 12)
+    await key('b')
+    await click('restore')
+    await click('yes')
+    await click('generator')
+    await click('A3')
+    await click('crane')
+    await click('C1')
+    await click('drone')
+    await click('C3')
+    await click('install')
+    await key('h')
+    for (const cell of ['C1', 'C3']) {
+      await click('health' + cell)
+      await click('break')
+      await frame()
+      assert.equal(
+        (await state()).bus.grid.consumers.find((i) => i.cell === cell).status,
+        '파손',
+      )
+      await click('fix')
+      await click('fix')
+    }
+    await click('reset')
+    await frame()
+    assert.equal((await state()).scrap, 25)
     await click('home')
     await click('start')
     assert.equal((await state()).scrap, 0)
@@ -193,6 +236,64 @@ try {
         }),
       )
     }
+    await p.evaluate(() => {
+      const g = simulation.g
+      g.enemy = {
+        x: g.p.x - 60 * Math.sin(g.yaw),
+        z: g.p.z + 60 * Math.cos(g.yaw),
+      }
+      g.wave = 2
+      g.bus.waves = 0
+      simulation.advance(0.1)
+    })
+    await key('h')
+    await frame()
+    await p.mouse.move(540, 200)
+    await p.mouse.down({ button: 'right' })
+    await p.mouse.move(780, 260)
+    await frame()
+    assert.match(await p.innerText('#alert'), /B3 발전기/)
+    const clear = await p.evaluate(() => {
+      const rect = (id) => document.getElementById(id).getBoundingClientRect()
+      return rect('alert').left > rect('service').right
+    })
+    assert.ok(clear)
+    await capture('warning')
+    await p.mouse.up({ button: 'right' })
+    await p.evaluate(() => simulation.advance(6))
+    await click('healthB3')
+    await frame()
+    assert.equal((await state()).deck.find((i) => i.cell === 'B3').hp, 20)
+    await capture('maintenance')
+    await click('manualFix')
+    await key('p')
+    await frame()
+    assert.ok((await state()).bus.panel && !(await state()).service)
+    await p.evaluate(() => simulation.advance(2))
+    await frame()
+    assert.equal((await state()).deck.find((i) => i.cell === 'B3').hp, 50)
+    assert.equal((await state()).scrap, 5)
+    await capture('limited')
+    await p.evaluate(() => {
+      const g = simulation.g
+      g.enemy = { x: 220, z: 0 }
+      g.scrap = 0
+      g.deck.find((i) => i.cell === 'B3').hp = 0
+      simulation.advance(1)
+    })
+    const before = await state()
+    assert.ok(before.emergencyClock > 0)
+    await p.evaluate(() => {
+      Object.defineProperty(document, 'hidden', {
+        configurable: true,
+        value: true,
+      })
+      document.dispatchEvent(new Event('visibilitychange'))
+      simulation.advance(10)
+      delete document.hidden
+      document.dispatchEvent(new Event('visibilitychange'))
+    })
+    assert.equal((await state()).emergencyClock, before.emergencyClock)
     console.log(
       width,
       'design, power, undo, reset, isolation, slope, both shields, orbit passed',

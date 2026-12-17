@@ -637,3 +637,127 @@ button:disabled {
 #stats {
   line-height: 1.75;
 }
+#service,
+#work {
+  position: fixed;
+  z-index: 2;
+  background: #102933f5;
+  font-size: min(1.075vw, 1.9vh);
+}
+#service {
+  border-color: var(--aqua);
+  left: 2vw;
+  top: 28vh;
+  width: 13em;
+  padding: 0.65em;
+  line-height: 1.4;
+}
+#service.expanded {
+  width: 26em;
+  padding: 0.9em;
+  max-height: 58vh;
+  overflow: auto;
+}
+#service button {
+  padding: 0.38em;
+  background: #294753;
+  color: #f7f4e9;
+  white-space: pre-line;
+}
+#service button:hover {
+  background: #496675;
+}
+#service #serviceHead {
+  width: 100%;
+  background: transparent;
+  color: var(--aqua);
+  padding: 0.1em 0 0.55em;
+}
+#healthGrid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.28em;
+}
+#healthGrid button {
+  border: 1px solid transparent;
+  font-size: 0.91em;
+  line-height: 1.28;
+}
+#service.expanded #healthGrid button {
+  padding: 0.55em 0;
+  font-size: 1em;
+}
+#healthGrid .empty {
+  opacity: 0.5;
+}
+#healthGrid .worn {
+  color: var(--gold);
+}
+#healthGrid .severe {
+  background: #984922;
+  color: white;
+}
+#healthGrid .wreck {
+  background: #250f15;
+  color: #ff8970;
+}
+#healthGrid .chosen {
+  border-color: var(--aqua);
+}
+#healthGrid .blink {
+  animation: hitFlash 0.14s alternate infinite;
+}
+@keyframes hitFlash {
+  to {
+    background: #e14828;
+    color: white;
+  }
+}
+#condition {
+  white-space: pre-line;
+  margin: 0.65em 0;
+  font-weight: 750;
+  color: var(--gold);
+}
+#manualControls,
+#lab {
+  display: flex;
+  gap: 0.4em;
+}
+#manualControls button,
+#lab button {
+  flex: 1;
+  font-size: 0.94em;
+}
+#service #manualFix,
+#service #fix {
+  background: var(--gold);
+  color: var(--ink);
+}
+#repairHint {
+  margin-top: 0.65em;
+  font-size: 0.9em;
+}
+#work {
+  top: 40vh;
+  right: 2vw;
+  color: var(--gold);
+  padding: 0.7em 1em;
+  text-align: right;
+  white-space: pre-line;
+  line-height: 1.6;
+}
+#alert {
+  white-space: pre-line;
+  font-size: min(1.32vw, 2.35vh);
+}
+#stats {
+  line-height: 1.55;
+}
+#panel .cause {
+  font-size: 0.88em;
+  color: var(--gold);
+}
+#panel .unit {
+  padding: 0.2em 0;
+}

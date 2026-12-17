@@ -65,6 +65,14 @@ try {
       [fresh.time, fresh.scrap, fresh.deck.length, fresh.side, fresh.practice],
       [0, 0, 3, 0, false],
     )
+    assert.ok(fresh.deck.every((i) => i.kind === 'core' || i.hp === 60))
+    assert.equal(
+      fresh.emergencies +
+        fresh.broken +
+        fresh.droneClock +
+        fresh.emergencyClock,
+      0,
+    )
     await hold('w', 11)
     await hold('Space', 1)
     await press('e')

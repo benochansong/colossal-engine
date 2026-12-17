@@ -8,6 +8,8 @@ export function openDeck(g: Game) {
     if (!g.salvaged) return tell(g, '폐차장에서 고철을 먼저 회수하세요')
   }
   g.bus.panel = false
+  g.service = false
+  g.selected = 'B2'
   g.editor = begin(g.deck, g.scrap, g.practice, g.circuits)
   g.mode = 'build'
   g.notice = 0

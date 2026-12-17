@@ -1,3 +1,4 @@
+import { local } from './deck.ts'
 import * as T from 'three'
 import { group, part, ring, batch } from './models.ts'
 import { sites, nearest } from './salvage.ts'
@@ -59,11 +60,12 @@ export function animateRig(g: Game, model: T.Group, on: boolean) {
   }
   const bot = model.getObjectByName('bot')
   if (bot) {
-    const t = g.editor ? 0 : g.flight
+    const t = g.editor || !on ? 0 : g.flight,
+      goal = local(g.flightCell)
     bot.position.set(
-      -model.position.x * t,
+      (goal.x - model.position.x) * t,
       2.55 + t * (5 + Math.sin(g.time * 7) * 0.32),
-      (8 - model.position.z) * t,
+      (goal.z - model.position.z) * t,
     )
     bot.rotation.y = g.editor ? 0 : t * Math.sin(g.time * 3) * 0.4
   }

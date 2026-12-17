@@ -6,7 +6,9 @@ import { sideName, fighting, type Game, fresh } from './state.ts'
 import { target } from './mission.ts'
 import { editorUI } from './editorUI.ts'
 import { close } from './assembly.ts'
-import { covered } from './combat.ts'
+import { serviceUI } from './serviceUI.ts'
+import { parts } from './deck.ts'
+import { impact } from './combat.ts'
 const el = (id: string) => document.getElementById(id)!
 function label(id: string, value: string) {
   const e = el(id)
@@ -29,12 +31,14 @@ export function ui(
     Object.assign(g, fresh())
     reset()
   }
+  const updateHealth = serviceUI(g)
   const updatePower = powerUI(g)
   const updateDeck = editorUI(g)
   function update(
     marker: (q: Point) => { top: number; left: number; angle: number },
   ) {
     updatePower()
+    updateHealth()
     for (const id of ['title', 'preview', 'drive', 'build', 'pause', 'end'])
       el(id).hidden =
         id !== (g.mode === 'lost' || g.mode === 'won' ? 'end' : g.mode)
@@ -63,7 +67,14 @@ export function ui(
             g.blocks +
             '회　 /　흡수량 ' +
             g.blocks * (C.hit - C.blocked),
-          '수리　' + g.repairs + '회',
+          '코어 수리　' + g.repairs + '회　 /　파손　' + g.broken + '회',
+          '모듈 정비　수동 ' +
+            g.moduleRepairs +
+            '회 · 드론 파견 ' +
+            g.dispatches +
+            '회 · 비상 ' +
+            g.emergencies +
+            '회',
           '수동 회수　고철 ' +
             g.manual +
             ' · 회로 ' +
@@ -91,7 +102,7 @@ export function ui(
     label('scrap', '고철 ' + g.scrap + '　회로 ' + g.circuits)
     const route = el('route'),
       site = nearest(g, 'guide')
-    route.hidden = !site || g.engaged || g.bus.panel
+    route.hidden = !site || g.engaged || g.bus.panel || g.service
     if (site && !route.hidden) {
       const at = marker(site),
         dist = Math.ceil(distance(g.p, site))
@@ -142,7 +153,7 @@ export function ui(
     )
     el('alert').hidden = !fight || g.wave > C.warning
     const powered = online(g, 'shield'),
-      ok = powered && covered(g)
+      { blocked: ok, target: victim } = impact(g)
     el('alert').classList.toggle('danger', !ok && d <= C.waveRange)
     const delta =
       Math.atan2(g.enemy.x - g.p.x, g.p.z - g.enemy.z) -
@@ -156,16 +167,24 @@ export function ui(
         '초　' +
         (d > C.waveRange
           ? '범위 밖'
-          : !powered
-            ? '⚠ 방어막 정지'
-            : ok
-              ? '◆ ' + sideName(g.side) + ' 방어 가능'
-              : '⚠ 방어 불가 · ' + turn + ' 선회'),
+          : ok
+            ? '◆ ' + sideName(g.side) + ' 방어 가능 · 모듈 피해 없음'
+            : (powered ? '⚠ ' + turn + ' 선회' : '⚠ 방어막 정지') +
+              (victim
+                ? '\n예상 피해 · ' +
+                  victim.cell +
+                  ' ' +
+                  parts[victim.kind].name +
+                  ' −' +
+                  C.moduleHit
+                : ' · 코어 −16')),
     )
     const m = el('marker'),
       pos = marker(q)
     m.hidden = !r
-    m.style.left = Math.max(g.bus.panel ? 34 : 0, pos.left) + '%'
+    m.style.left =
+      Math.max(g.bus.panel || g.service ? 35 : g.engaged ? 21 : 0, pos.left) +
+      '%'
     m.style.top =
       Math.max(
         pos.left < 30
@@ -173,7 +192,7 @@ export function ui(
           : pos.left > 70 && (g.bus.warning || g.bus.reduced)
             ? 40
             : fight && g.wave <= C.warning
-              ? 29
+              ? 36
               : 23,
         Math.min(77, pos.top),
       ) + '%'
@@ -181,12 +200,8 @@ export function ui(
       'rotate(' + pos.angle + 'rad)'
     m.lastElementChild!.textContent =
       (fight ? (ok ? '◆ ' : '톱니 ') : '') + Math.ceil(d) + ' m'
-    el('notice').hidden = g.notice <= 0 && !g.repair
-    label(
-      'notice',
-      (g.notice > 0 ? g.message : '') +
-        (g.repair ? '　수리 중 ' + g.repair.toFixed(1) + '초' : ''),
-    )
+    el('notice').hidden = g.notice <= 0
+    label('notice', g.message)
     const hints = [
       (g.braking
         ? '제동'
@@ -206,7 +221,12 @@ export function ui(
     if (interact) hints.push('E ' + interact.name + ' 회수')
     if (!g.engaged && g.salvaged) hints.push('B 조립')
     if (!g.salvaged) hints.push('우클릭 시점 · 휠 줌')
-    if (fight && g.hp < C.hp && g.scrap >= C.repairCost && !g.repair)
+    if (
+      g.engaged &&
+      (g.hp < C.hp || g.selected !== 'B2') &&
+      g.scrap >= C.repairCost &&
+      !g.repair
+    )
       hints.push('R 수리 (고철 5)')
     hints.push('Esc 일시정지')
     label('controls', hints.join('　│　'))

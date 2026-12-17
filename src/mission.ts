@@ -3,7 +3,8 @@ import { manage } from './power.ts'
 import { drive, moveEnemy } from './motion.ts'
 import { C, distance, type Point } from './config.ts'
 import { fighting, tell, type Game } from './state.ts'
-import { combat, repair } from './combat.ts'
+import { request, serviceTick, stopService } from './service.ts'
+import { combat } from './combat.ts'
 import { close, openDeck, editorKey } from './assembly.ts'
 export function target(g: Game): [Point, string, number] {
   if (!g.salvaged) return [C.yard, '폐차장 · 고철 회수', C.yardRange]
@@ -19,7 +20,17 @@ export function target(g: Game): [Point, string, number] {
 export function action(g: Game, key: string) {
   if (g.mode === 'build') return editorKey(g, key)
   if (g.mode === 'drive' || g.mode === 'preview') {
+    if (key === 'KeyH') {
+      g.service = !g.service
+      g.bus.panel = false
+      return
+    }
+    if (key === 'Escape' && g.service) {
+      g.service = false
+      return
+    }
     if (key === 'KeyP') {
+      g.service = false
       g.bus.panel = !g.bus.panel
       return
     }
@@ -38,7 +49,7 @@ export function action(g: Game, key: string) {
   }
   if (g.mode !== 'drive') return
 
-  if (key === 'KeyR') repair(g)
+  if (key === 'KeyR') request(g)
   if (key === 'KeyE') manual(g)
 }
 export function tick(g: Game, keys: Set<string>, dt: number) {
@@ -51,6 +62,12 @@ export function tick(g: Game, keys: Set<string>, dt: number) {
   const wasReduced = g.bus.reduced > 0
   g.rewardTime -= dt
   combat(g, dt, moveEnemy)
-  equipment(g, dt, wasReduced)
-  if (g.drive && distance(g.p, C.tower) <= C.finish) g.mode = 'won'
+  if (g.mode !== 'drive') return
+  if (g.drive && distance(g.p, C.tower) <= C.finish) {
+    g.mode = 'won'
+    stopService(g)
+    return
+  }
+  equipment(g, dt)
+  serviceTick(g, dt, wasReduced)
 }
