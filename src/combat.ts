@@ -1,7 +1,9 @@
+import { advanceEnemy, disarm, recover } from './behavior.ts'
+import { foes } from './opponents.ts'
 import { local, parts, type Item } from './deck.ts'
 import { change, stopService } from './service.ts'
 import { online, updateFault, endFault, waveFired } from './power.ts'
-import { C, distance, type Point } from './config.ts'
+import { C, distance } from './config.ts'
 import { fighting, tell, type Game } from './state.ts'
 export function covered(g: Game) {
   const dx = g.enemy.x - g.p.x,
@@ -44,14 +46,25 @@ export function strike(g: Game, id: number) {
   if (!fighting(g) || g.mode !== 'drive' || g.processed.includes(id)) return
   g.processed.push(id)
   const { outside, blocked, target } = impact(g)
-  if (outside) return tell(g, '범위 이탈 · 피해 없음')
+  if (outside) {
+    g.ai.miss++
+    return tell(g, '범위 이탈 · 피해 없음')
+  }
   g.pulse = 1
   g.flash = 0.32
   if (blocked) {
     g.hp -= C.blocked
     g.blocks++
-    tell(g, '방어 성공 · 12 흡수', 'block')
+    g.ai.success++
+    tell(
+      g,
+      g.training
+        ? (g.side < 0 ? '좌현' : '우현') + ' 방어 · 12 흡수'
+        : '방어 성공 · 12 흡수',
+      'block',
+    )
   } else {
+    g.ai.fail++
     g.hp -= C.hit
     if (target) change(g, target, target.hp - C.moduleHit)
     tell(
@@ -71,35 +84,68 @@ export function strike(g: Game, id: number) {
   g.deck.find((p) => p.kind === 'core')!.hp = g.hp
   if (!g.hp) {
     g.mode = 'lost'
+    disarm(g)
     stopService(g)
     return
   }
   waveFired(g)
 }
-export function combat(
-  g: Game,
-  dt: number,
-  move: (p: Point, x: number, z: number, r: number, other: Point) => void,
-) {
+export function resolveAttack(g: Game, id: number) {
+  if (g.foe === 'saw') return strike(g, id)
+  if (
+    !fighting(g) ||
+    g.mode !== 'drive' ||
+    g.processed.includes(id) ||
+    g.ai.phase !== 'resolve'
+  )
+    return
+  g.processed.push(id)
+  const a = g.ai,
+    f = foes[g.foe],
+    echo = g.foe === 'echo'
+  if (!echo && distance(g.enemy, g.p) > f.range) {
+    a.miss++
+    tell(g, '범위 이탈 · 다시 이동 가능')
+    return
+  }
+  const ok = echo ? !!a.marked && distance(a.marked, g.p) > f.range : a.still
+  if (ok) {
+    a.success++
+    tell(
+      g,
+      echo ? '원 밖 이동 성공' : '정지 유지 성공 · 다시 이동 가능',
+      'block',
+    )
+  } else {
+    a.fail++
+    g.hp = Math.max(0, g.hp - f.hit)
+    g.flash = 0.32
+    g.deck.find((p) => p.kind === 'core')!.hp = g.hp
+    tell(
+      g,
+      (echo ? '공명 원 안' : '정지 유지 부족 · 다시 이동 가능') +
+        ' · 코어 −' +
+        f.hit,
+      'hit',
+    )
+    if (!g.hp) {
+      g.mode = 'lost'
+      disarm(g)
+      stopService(g)
+    }
+  }
+}
+export function combat(g: Game, dt: number) {
   const e = g.enemy,
     p = g.p,
     d = distance(p, e)
   if (!g.engaged && g.side && d <= C.engage) {
     g.engaged = true
-    tell(g, '교전 개시 · 장착한 측면을 톱니 쪽으로')
+    tell(g, foes.saw.hint)
   }
   if (fighting(g)) {
     updateFault(g, dt)
-    const x = d ? (p.x - e.x) / d : 0,
-      z = d ? (p.z - e.z) / d : 1
-    const v = d > C.far ? C.chase : d < C.near ? -C.chase : 0
-    move(
-      e,
-      (x * v - z * C.orbit) * dt,
-      (z * v + x * C.orbit) * dt,
-      C.enemyRadius,
-      p,
-    )
+    const due = advanceEnemy(g, dt)
     const range = distance(p, e)
     const active = online(g, 'turret')
     if (active) g.gun = Math.max(0, g.gun - dt)
@@ -115,26 +161,30 @@ export function combat(
       })
       g.gun = C.shotDelay
     }
+    let damage = 0
     g.shots = g.shots.filter((b) => {
       const gap = distance(b, e),
         step = C.projectile * dt
       if (gap <= step + 5) {
-        g.armor = Math.max(0, g.armor - C.damage)
+        if (!g.ai.veil) damage += C.damage
         return false
       }
       b.x += ((e.x - b.x) * step) / gap
       b.z += ((e.z - b.z) * step) / gap
       return true
     })
+    if (due && (g.training || g.armor > damage)) {
+      resolveAttack(g, ++g.waveSeq)
+      if (g.hp > 0) recover(g)
+    }
+    g.armor = Math.max(0, g.armor - damage)
     if (!g.armor) {
       endFault(g)
-      g.shots = []
-      g.pulse = 0
-      g.wave = C.period
-      tell(g, '톱니 정지 · 잔해로 접근하세요', 'collect')
-    } else if ((g.wave -= dt) <= 1e-8) {
-      g.wave = C.period
-      strike(g, ++g.waveSeq)
+      disarm(g)
+      if (g.training) {
+        g.mode = g.hp ? 'won' : 'lost'
+        stopService(g)
+      } else tell(g, '톱니 정지 · 잔해로 접근하세요', 'collect')
     }
   }
 }

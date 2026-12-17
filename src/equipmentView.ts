@@ -113,7 +113,7 @@ export function ruins(scene: T.Scene) {
   ring(marker, -0xffbd50, 0.2, 1, 0.017)
   const scrap = part(world, orange, 0, 0, 0, 2, 1, 1.6)
   return (g: Game) => {
-    world.visible = g.salvaged && !g.practice
+    world.visible = g.salvaged && !g.practice && !g.training
     const next = nearest(g, 'guide')
     marker.visible = !!next && !g.engaged
     if (next) {

@@ -1,4 +1,6 @@
+import { foes, type Foe } from './opponents.ts'
 export function audio() {
+  let warning: OscillatorNode | undefined
   let ctx: AudioContext | undefined,
     master: GainNode,
     motor: OscillatorNode,
@@ -29,9 +31,14 @@ export function audio() {
       cue: string,
       preview: boolean,
       kind: string,
+      foe: Foe,
     ) {
       if (!ctx) return
       const t = ctx.currentTime
+      if (!on && warning) {
+        warning.stop()
+        warning = undefined
+      }
       master.gain.setTargetAtTime(on ? 1 : 0, t, 0.025)
       volume.gain.setTargetAtTime(preview ? 0 : 0.06 + speed * 0.006, t, 0.09)
       motor.frequency.setTargetAtTime(
@@ -43,31 +50,41 @@ export function audio() {
       if (!cue || !on) return
       const osc = ctx.createOscillator(),
         gain = ctx.createGain()
+      if (cue === 'warn') {
+        warning = osc
+        osc.onended = () => {
+          if (warning === osc) warning = undefined
+        }
+      }
       osc.type = cue === 'hit' ? 'sawtooth' : 'sine'
       osc.frequency.setValueAtTime(
-        cue === 'step'
-          ? 92
-          : cue === 'drop'
-            ? 540
-            : cue === 'restore'
-              ? 260
-              : cue === 'collect'
-                ? 440
-                : cue === 'block'
-                  ? 780
-                  : 140,
+        cue === 'warn'
+          ? foes[foe].tone
+          : cue === 'step'
+            ? 92
+            : cue === 'drop'
+              ? 540
+              : cue === 'restore'
+                ? 260
+                : cue === 'collect'
+                  ? 440
+                  : cue === 'block'
+                    ? 780
+                    : 140,
         t,
       )
       osc.frequency.exponentialRampToValueAtTime(
-        cue === 'drop'
-          ? 130
-          : cue === 'restore'
-            ? 720
-            : cue === 'collect'
-              ? 880
-              : cue === 'block'
-                ? 350
-                : 42,
+        cue === 'warn'
+          ? foes[foe].tone * 1.5
+          : cue === 'drop'
+            ? 130
+            : cue === 'restore'
+              ? 720
+              : cue === 'collect'
+                ? 880
+                : cue === 'block'
+                  ? 350
+                  : 42,
         t + 0.25,
       )
       gain.gain.setValueAtTime(0.14, t)

@@ -45,8 +45,8 @@ type Foot = Pad & {
   up: boolean
   stamp: number
 }
-function pad(p: Point): Pad {
-  return { x: p.x, z: p.z, y: height(p.x, p.z) }
+function pad(g: Game, p: Point): Pad {
+  return { x: p.x, z: p.z, y: height(p.x, p.z, g.training) }
 }
 function safe(p: Point, g: Game) {
   return (
@@ -64,16 +64,16 @@ function safe(p: Point, g: Game) {
 function narrow(p: Point) {
   return Math.abs(p.x - 43) < 17 && Math.abs(p.z - 165) < 36
 }
-function rest(p: Point, yaw: number, s: number, row: number) {
-  return pad(worldPoint(p, yaw, s * (narrow(p) ? 8.65 : 10), row * 8))
+function rest(g: Game, p: Point, yaw: number, s: number, row: number) {
+  return pad(g, worldPoint(p, yaw, s * (narrow(p) ? 8.65 : 10), row * 8))
 }
 export function settle(g: Game) {
   const a = g.gear
-  a.body = height(g.p.x, g.p.z)
+  a.body = height(g.p.x, g.p.z, g.training)
   a.feet = []
   for (const side of [-1, 1])
     for (const row of [-1, 0, 1]) {
-      const point = rest(g.p, g.yaw, side, row)
+      const point = rest(g, g.p, g.yaw, side, row)
       a.feet.push({
         ...point,
         side,
@@ -93,7 +93,7 @@ export function resistance(g: Game, dt: number) {
   let sum = 0,
     n = 0
   const sample = (p: Point) => {
-    sum += grip[road(p.x, p.z)]
+    sum += grip[g.training ? 0 : road(p.x, p.z)]
     n++
   }
   if (g.kind === 'leg') {
@@ -131,12 +131,12 @@ function launch(g: Game) {
   a.slow = 1
   for (const f of a.feet) {
     if (f.team !== a.group) continue
-    const goal = rest(next, g.yaw + g.turnRate * lead, f.side, f.row)
-    const base = rest(g.p, g.yaw, f.side, f.row)
-    f.from = pad(f)
+    const goal = rest(g, next, g.yaw + g.turnRate * lead, f.side, f.row)
+    const base = rest(g, g.p, g.yaw, f.side, f.row)
+    f.from = pad(g, f)
     f.to = f.from
     for (const fraction of [1, 0.65, 0.3, 0]) {
-      const q = pad({
+      const q = pad(g, {
         x: base.x + (goal.x - base.x) * fraction,
         z: base.z + (goal.z - base.z) * fraction,
       })
@@ -165,6 +165,7 @@ function launch(g: Game) {
         height(
           f.x + ((f.to.x - f.x) * j) / 10,
           f.z + ((f.to.z - f.z) * j) / 10,
+          g.training,
         ),
       )
     f.lift = peak - Math.min(f.y, f.to.y) + 1.15
@@ -183,7 +184,7 @@ export function gait(g: Game, dt: number) {
     if (g.braking && a.phase < 0.8) {
       for (const f of a.feet)
         if (f.up) {
-          const q = rest(g.p, g.yaw, f.side, f.row)
+          const q = rest(g, g.p, g.yaw, f.side, f.row)
           if (safe(q, g)) f.to = q
         }
     }
@@ -207,7 +208,7 @@ export function gait(g: Game, dt: number) {
         f.x = f.from.x + (f.to.x - f.from.x) * u
         f.z = f.from.z + (f.to.z - f.from.z) * u
         f.y = Math.max(
-          height(f.x, f.z),
+          height(f.x, f.z, g.training),
           f.from.y + (f.to.y - f.from.y) * u + Math.sin(Math.PI * t) * f.lift,
         )
         if (t === 1) {

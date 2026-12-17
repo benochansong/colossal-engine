@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { C } from './config.ts'
-import { height } from './motion.ts'
+import { height as ground } from './motion.ts'
 import type { Game } from './state.ts'
 export function tracks(scene: T.Scene) {
   const marks = new T.InstancedMesh(
@@ -17,6 +17,7 @@ export function tracks(scene: T.Scene) {
     lastStep = 0,
     gear: Game['gear'] | undefined
   return (g: Game, belt: T.InstancedMesh, wheels: T.Group[]) => {
+    const height = (x: number, z: number) => ground(x, z, g.training)
     if (gear !== g.gear) {
       gear = g.gear
       lastStep = 0

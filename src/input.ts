@@ -27,6 +27,10 @@ export function input(
   window.addEventListener('blur', clear)
   document.addEventListener('visibilitychange', clear)
   window.addEventListener('keydown', (e) => {
+    if (g.training && g.ready > 0 && e.code !== 'Escape') {
+      e.preventDefault()
+      return
+    }
     if (g.mode === 'garage') {
       e.preventDefault()
       keys.clear()

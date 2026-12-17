@@ -1,13 +1,14 @@
 import { openGarage, closeGarage } from './garage.ts'
 import { manual, equipment } from './salvage.ts'
 import { manage } from './power.ts'
-import { drive, moveEnemy } from './motion.ts'
+import { drive } from './motion.ts'
 import { C, distance, type Point } from './config.ts'
 import { fighting, tell, type Game } from './state.ts'
 import { request, serviceTick, stopService } from './service.ts'
 import { combat } from './combat.ts'
 import { close, openDeck, editorKey } from './assembly.ts'
 export function target(g: Game): [Point, string, number] {
+  if (g.training) return [g.enemy, '모의 교전', C.shotRange]
   if (!g.salvaged) return [C.yard, '폐차장 · 고철 회수', C.yardRange]
   if (!g.side) return [g.p, '방어막 설치', 0]
   if (g.drive) return [C.tower, '집수탑으로 귀환', C.finish]
@@ -19,6 +20,12 @@ export function target(g: Game): [Point, string, number] {
   ]
 }
 export function action(g: Game, key: string) {
+  if (g.training && g.mode === 'drive') {
+    if (g.ready && key !== 'Escape') return
+    if (key === 'KeyG' || key === 'KeyB')
+      return tell(g, '상대 선택 화면에서 장비를 변경하세요')
+    if (key === 'KeyE') return
+  }
   if (g.mode === 'garage') {
     if (key === 'Escape') closeGarage(g)
     return
@@ -60,6 +67,11 @@ export function action(g: Game, key: string) {
 }
 export function tick(g: Game, keys: Set<string>, dt: number) {
   if (g.mode !== 'drive') return
+  if (g.ready > 0) {
+    g.ready = Math.max(0, g.ready - dt)
+    if (g.ready < 1e-8) g.ready = 0
+    return
+  }
   g.time += dt
   g.notice -= dt
   g.flash = Math.max(0, g.flash - dt)
@@ -67,13 +79,13 @@ export function tick(g: Game, keys: Set<string>, dt: number) {
   drive(g, keys, dt)
   const wasReduced = g.bus.reduced > 0
   g.rewardTime -= dt
-  combat(g, dt, moveEnemy)
+  combat(g, dt)
   if (g.mode !== 'drive') return
   if (g.drive && distance(g.p, C.tower) <= C.finish) {
     g.mode = 'won'
     stopService(g)
     return
   }
-  equipment(g, dt)
+  if (!g.training) equipment(g, dt)
   serviceTick(g, dt, wasReduced)
 }

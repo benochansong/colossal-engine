@@ -1,4 +1,6 @@
 import { drives, kinds, course, roadNames } from './config.ts'
+import { trainingUI, signals } from './training.ts'
+import { foes } from './opponents.ts'
 import { closeGarage } from './garage.ts'
 import { road, recordText } from './course.ts'
 import { powerUI } from './powerUI.ts'
@@ -19,7 +21,7 @@ function label(id: string, value: string) {
 }
 export function ui(
   g: Game,
-  start: (practice?: boolean) => void,
+  start: (practice?: boolean, training?: boolean) => void,
   reset: () => void,
 ) {
   const prefs = { shake: true, sound: true }
@@ -55,6 +57,7 @@ export function ui(
   }
   el('leaveBay').onclick = () => closeGarage(g)
   el('swap').onclick = () => closeGarage(g, true)
+  const updateTraining = trainingUI(g, reset, () => start(false, true))
   const updateHealth = serviceUI(g)
   const updatePower = powerUI(g)
   const updateDeck = editorUI(g)
@@ -62,8 +65,11 @@ export function ui(
     marker: (q: Point) => { top: number; left: number; angle: number },
   ) {
     updatePower()
+    updateTraining()
+    el('drive').classList.toggle('dueling', g.training)
     updateHealth()
     for (const id of [
+      'match',
       'garage',
       'title',
       'preview',
@@ -74,6 +80,11 @@ export function ui(
     ])
       el(id).hidden =
         id !== (g.mode === 'lost' || g.mode === 'won' ? 'end' : g.mode)
+    if (
+      g.mode === 'match' ||
+      (g.training && (g.mode === 'lost' || g.mode === 'won'))
+    )
+      return
     if (g.mode === 'garage') {
       for (const key of kinds)
         el('pick-' + key).setAttribute('aria-pressed', String(g.choice === key))
@@ -193,23 +204,10 @@ export function ui(
       g.rewardTime <= 0 ||
       g.notice > 0 ||
       g.bus.panel ||
-      (fight && g.wave <= C.warning)
+      (fight && g.ai.phase === 'warn')
     label('reward', g.reward)
     el('enemy').hidden = !fight
-    label(
-      'enemy',
-      '톱니　' +
-        g.armor +
-        ' / ' +
-        C.enemyHp +
-        '　·　' +
-        (!online(g, 'turret')
-          ? '포탑 정지'
-          : d <= C.shotRange
-            ? '자동 사격'
-            : '사거리 밖'),
-    )
-    el('alert').hidden = !fight || g.wave > C.warning
+    el('alert').hidden = !fight || g.ai.phase !== 'warn'
     const powered = online(g, 'shield'),
       { blocked: ok, target: victim } = impact(g)
     el('alert').classList.toggle('danger', !ok && d <= C.waveRange)
@@ -237,9 +235,12 @@ export function ui(
                   C.moduleHit
                 : ' · 코어 −16')),
     )
+    signals(g)
     const m = el('marker'),
       pos = marker(q)
     m.hidden = !r
+    if (g.training && pos.left > 35 && pos.left < 65 && pos.top < 47)
+      pos.left = 69
     m.style.left =
       Math.max(g.bus.panel || g.service ? 35 : g.engaged ? 21 : 0, pos.left) +
       '%'
@@ -249,15 +250,19 @@ export function ui(
           ? 31
           : pos.left > 70 && (g.bus.warning || g.bus.reduced)
             ? 40
-            : fight && g.wave <= C.warning
+            : g.training && pos.left > 70
               ? 36
-              : 23,
+              : fight && g.ai.phase === 'warn'
+                ? 36
+                : 23,
         Math.min(77, pos.top),
       ) + '%'
     ;(m.firstElementChild as HTMLElement).style.transform =
       'rotate(' + pos.angle + 'rad)'
     m.lastElementChild!.textContent =
-      (fight ? (ok ? '◆ ' : '톱니 ') : '') + Math.ceil(d) + ' m'
+      (fight ? (ok && g.foe === 'saw' ? '◆ ' : foes[g.foe].name + ' ') : '') +
+      Math.ceil(d) +
+      ' m'
     el('notice').hidden = g.notice <= 0
     label('notice', g.message)
     const t = g.trial
@@ -278,7 +283,9 @@ export function ui(
     el('trial').hidden = !trial
     label('trial', trial)
     const hints = [
-      drives[g.kind].name + ' · ' + roadNames[road(g.p.x, g.p.z)],
+      drives[g.kind].name +
+        ' · ' +
+        roadNames[g.training ? 0 : road(g.p.x, g.p.z)],
       (g.braking
         ? '제동'
         : Math.abs(g.actual) < 0.01

@@ -876,3 +876,174 @@ button:disabled {
 #controls {
   font-size: min(1.01vw, 1.85vh);
 }
+
+#duel {
+  background: #197675;
+  color: white;
+  font-size: min(1.4vw, 2.65vh);
+  box-shadow: 0 0.25em #10424a;
+}
+#duel:hover {
+  background: #248e89;
+}
+#match {
+  background: radial-gradient(ellipse at top, #214753, #071b26);
+  display: grid;
+  place-items: center;
+  font-size: min(1.14vw, 2.03vh);
+}
+#match section {
+  width: 75em;
+}
+#match header {
+  border-top: 0.23em solid var(--aqua);
+  padding-top: 1em;
+}
+#match small {
+  color: var(--aqua);
+  font-weight: 800;
+}
+#match h2 {
+  font-size: 2.25em;
+  margin: 0.15em 0;
+}
+#match header p {
+  margin: 0.3em 0 1.45em;
+  color: #c0d6d6;
+}
+#rivals {
+  display: flex;
+  gap: 1.2em;
+}
+#rivals button {
+  flex: 1;
+  padding: 0;
+  text-align: left;
+  background: #193640;
+  color: white;
+  border: 2px solid #48616a;
+}
+#rivals canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  position: static;
+}
+#rivals div {
+  padding: 1.1em;
+}
+#rivals strong {
+  font-size: 1.54em;
+}
+#rivals b {
+  float: right;
+  color: var(--aqua);
+  line-height: 2.3;
+}
+#rivals p {
+  margin: 0.45em 0 0;
+  font-size: 0.92em;
+  color: #dce9ed;
+  font-weight: 550;
+}
+#match button[aria-pressed='true'] {
+  border-color: var(--gold);
+  background: #30525c;
+}
+#match button:hover {
+  border-color: white;
+}
+.config,
+.confirmDuel,
+#duelResult {
+  display: flex;
+  gap: 0.7em;
+  align-items: center;
+}
+.config {
+  margin: 1.6em 0;
+  padding-bottom: 1.6em;
+  border-bottom: 1px solid #375661;
+}
+.config b {
+  margin-right: 1em;
+}
+.config b:nth-of-type(2) {
+  margin-left: auto;
+}
+.config button {
+  border: 2px solid #456470;
+  background: #193640;
+  color: white;
+  padding: 0.65em 1.45em;
+}
+.confirmDuel {
+  justify-content: space-between;
+}
+#advice {
+  top: 10.8vh;
+  padding: 0.45em 0.9em;
+  background: #102933ed;
+  color: var(--gold);
+  font-weight: 800;
+  font-size: min(1.08vw, 1.94vh);
+}
+#hold {
+  top: 23.5vh;
+  width: 17em;
+  height: 1.15em;
+}
+#duelResult {
+  flex-wrap: wrap;
+}
+#duelResult button {
+  width: auto;
+  white-space: nowrap;
+  font-size: 0.92em;
+}
+
+#rivals strong {
+  display: inline-block;
+}
+#rivals b {
+  line-height: 2.6;
+}
+.dueling #enemy,
+.dueling #advice,
+.dueling #alert,
+.dueling #hold {
+  transform: none;
+  left: auto;
+  right: 2vw;
+  text-align: right;
+}
+.dueling #enemy {
+  min-width: 20em;
+}
+.dueling #alert {
+  font-size: min(1.17vw, 2.1vh);
+}
+.dueling #hold {
+  top: 23vh;
+}
+.dueling .right {
+  top: auto;
+  bottom: 13vh;
+  min-width: 0;
+  padding: 0.65em 1.1em;
+}
+.dueling #task {
+  display: none;
+}
+.dueling #fault {
+  top: 33vh;
+}
+.dueling #work {
+  top: 53vh;
+}
+.dueling #notice {
+  bottom: 13vh;
+}
+.dueling #advice {
+  font-size: min(1vw, 1.79vh);
+}

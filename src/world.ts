@@ -75,7 +75,7 @@ export function world(scene: T.Scene) {
   floor.rotation.x = -Math.PI / 2
   floor.receiveShadow = true
   scene.add(floor)
-  testRoad(scene)
+  const road = testRoad(scene)
   const land = group(scene)
   for (const o of piers) {
     part(land, 0x97887b, o.x, 7, o.z, 4.85, 14, 35)
@@ -205,7 +205,9 @@ export function world(scene: T.Scene) {
     yaw: number,
     camera: T.Camera,
     salvaged: boolean,
+    training: boolean,
   ) => {
+    road.visible = !training
     yard.visible = !salvaged
     sky.position.copy(camera.position)
     sun.target.position.copy(p)

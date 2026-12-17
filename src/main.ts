@@ -33,7 +33,7 @@ function boot() {
   )
   const hud = ui(
     g,
-    (practice = false) => {
+    (practice = false, training = false) => {
       const kind = g.mode === 'lost' || g.mode === 'won' ? g.kind : 'track'
       Object.assign(g, fresh())
       mount(g, kind)
@@ -45,6 +45,7 @@ function boot() {
         openDeck(g)
       }
       control.reset()
+      if (training) control.view.zoom = control.view.distance = 52
       sound.start()
     },
     control.reset,
@@ -76,6 +77,7 @@ function boot() {
       g.cue || g.bus.tone || (g.landed ? 'step' : ''),
       g.mode === 'preview',
       g.kind,
+      g.foe,
     )
     g.landed = false
     g.cue = ''

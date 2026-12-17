@@ -190,7 +190,7 @@ export function fortress(scene: T.Scene, foe = false) {
     shield = group(deck, 0, 5, 0)
   if (foe) {
     for (const x of [-7, 7])
-      for (const z of [-4, 4]) {
+      for (const z of [4]) {
         part(base, dark, x, 7, z, 3, 8, 3, round)
         part(base, orange, x, 10, z, 3.15, 0.6, 3.15, round)
       }

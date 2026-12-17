@@ -3,14 +3,27 @@ import { C, type Point } from './config.ts'
 import { trial } from './course.ts'
 import { gear } from './runningGear.ts'
 import type { Drive } from './config.ts'
+import { brain, type Foe } from './opponents.ts'
 export type Side = -1 | 0 | 1
 export type Mode =
-  'garage' | 'preview' | 'title' | 'drive' | 'build' | 'pause' | 'won' | 'lost'
+  | 'match'
+  | 'garage'
+  | 'preview'
+  | 'title'
+  | 'drive'
+  | 'build'
+  | 'pause'
+  | 'won'
+  | 'lost'
 import { createPower } from './power.ts'
 export function fresh() {
   const deck = initial()
   return {
     mode: 'title' as Mode,
+    training: false,
+    ready: 0,
+    foe: 'saw' as Foe,
+    ai: brain(),
     p: { ...C.start },
     enemy: { ...C.enemy },
     yaw: 0,

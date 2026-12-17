@@ -1,3 +1,4 @@
+import { enemyView } from './enemyView.ts'
 import { ruins } from './equipmentView.ts'
 import { online } from './power.ts'
 import { undercarriage } from './undercarriage.ts'
@@ -19,7 +20,7 @@ export function renderer(canvas: HTMLCanvasElement) {
     camera = new T.PerspectiveCamera(48, 1, 0.5, 2000)
   const landscape = world(scene),
     ship = fortress(scene),
-    enemy = fortress(scene, true)
+    enemy = enemyView(scene, gl)
   const layout = moduleView(ship),
     drawRuins = ruins(scene)
   const overhead = new T.OrthographicCamera(-1, 1, 1, -1, 0.1, 180)
@@ -88,9 +89,14 @@ export function renderer(canvas: HTMLCanvasElement) {
       build = g.mode === 'build',
       v = control.view,
       p = ship.root.position
+    if (g.mode === 'match') {
+      elapsed += dt
+      enemy.studio(elapsed)
+      return
+    }
     if (title) elapsed += dt
     const time = title ? elapsed : g.time
-    const pose = contact(g.p, g.yaw)
+    const pose = contact(g.p, g.yaw, g.training)
     const leg = g.kind === 'leg'
     if (leg)
       Object.assign(pose, {
@@ -119,21 +125,9 @@ export function renderer(canvas: HTMLCanvasElement) {
       Math.hypot(g.enemy.x - g.p.x, g.enemy.z - g.p.z) <= C.shotRange
         ? g.yaw - bearing
         : 0
-    const ground = contact(g.enemy, -enemy.root.rotation.y)
-    enemy.root.position.set(g.enemy.x, ground.y, g.enemy.z)
-    enemy.root.rotation.order = 'YXZ'
-    enemy.root.rotation.x = ground.pitch
-    enemy.root.rotation.z = ground.roll
-    if (g.armor) {
-      enemy.root.rotation.y = -bearing + Math.PI
-      enemy.rotor.rotation.y =
-        time * 1.5 + Math.max(0, C.warning - g.wave) * Math.PI * 2
-    }
-    const warn = fighting(g) && g.wave <= C.warning
-    enemy.rotor.scale.setScalar(warn ? 1.25 + 0.22 * Math.sin(time * 16) : 1)
-    enemy.rotor.visible = !!g.armor
-    loot.visible = !g.armor && !g.drive
-    loot.position.set(g.enemy.x, ground.y + 10 + Math.sin(time * 3), g.enemy.z)
+    const ground = enemy.draw(g, time)
+    loot.visible = !g.training && !g.armor && !g.drive
+    loot.position.set(g.enemy.x, ground + 10 + Math.sin(time * 3), g.enemy.z)
     loot.rotation.y = time
     wave.visible = g.pulse > 0
     wave.position.set(g.enemy.x, 1, g.enemy.z)
@@ -166,6 +160,7 @@ export function renderer(canvas: HTMLCanvasElement) {
       overhead.updateProjectionMatrix()
     } else {
       follow(camera, g, p, v, g.mode === 'garage' ? 0 : dt)
+      if (g.training) camera.setViewOffset(w, h, 0, -h * 0.091, w, h)
       if (shake && g.mode === 'drive')
         camera.rotation.z += g.flash * 0.04 * Math.sin(time * 100)
     }
@@ -177,10 +172,13 @@ export function renderer(canvas: HTMLCanvasElement) {
       leg
         ? 0
         : (Math.abs(g.actual) + Math.abs(g.turnRate) * 3) *
-            (g.kind === 'wheel' && road(g.p.x, g.p.z) === 1 ? 2 : 1),
+            (!g.training && g.kind === 'wheel' && road(g.p.x, g.p.z) === 1
+              ? 2
+              : 1),
       g.yaw,
       camera,
       g.salvaged,
+      g.training,
     )
     gl.render(scene, build ? overhead : camera)
   }

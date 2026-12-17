@@ -56,7 +56,7 @@ export function nearest(
   g: Game,
   mode: 'auto' | 'manual' | 'guide',
 ): Site | undefined {
-  if (g.practice || g.mode !== 'drive') return
+  if (g.training || g.practice || g.mode !== 'drive') return
   if (mode === 'manual') {
     if (!g.salvaged && distance(g.p, yard) <= yard.radius) return yard
     if (!g.armor && !g.drive && distance(g.p, g.enemy) <= C.lootRange)

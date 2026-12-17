@@ -48,7 +48,7 @@ export function follow(
       const x = anchor.x + d * dir.x,
         y = anchor.y + d * dir.y,
         z = anchor.z + d * dir.z
-      if (y < height(x, z) + radius) return d - 1
+      if (y < height(x, z, g.training) + radius) return d - 1
       for (const o of piers)
         if (
           y <= o.h + radius &&

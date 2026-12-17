@@ -114,4 +114,5 @@ export function testRoad(scene: T.Scene) {
       )
   }
   batch(set)
+  return set
 }

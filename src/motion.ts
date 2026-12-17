@@ -4,21 +4,21 @@ import { measure, slab } from './course.ts'
 import { resistance, gait, wheelStep } from './runningGear.ts'
 import type { Game } from './state.ts'
 
-export function height(x: number, z: number) {
+export function height(x: number, z: number, training = false) {
   const curve = (v: number) =>
     Math.abs(v) < 1 ? 0.5 + 0.5 * Math.cos(v * Math.PI) : 0
   return (
-    slab(x, z) +
+    (training ? 0 : slab(x, z)) +
     3 * curve((z - 178) / 32) * curve(Math.max(0, Math.abs(x + 40) - 10) / 23)
   )
 }
-export function contact(p: Point, yaw: number) {
+export function contact(p: Point, yaw: number, training = false) {
   const c = Math.cos(yaw),
     s = Math.sin(yaw),
     a = C.gauge / 2,
     b = 10
   const sample = (x: number, z: number) =>
-    height(p.x + x * c - z * s, p.z + x * s + z * c)
+    height(p.x + x * c - z * s, p.z + x * s + z * c, training)
   const lf = sample(-a, -b),
     lm = sample(-a, 0),
     lr = sample(-a, b)
@@ -235,7 +235,7 @@ export function drive(g: Game, keys: Set<string>, dt: number) {
   g.turnRate = (g.yaw - old) / dt
   if (wheel) wheelStep(g, dt)
   if (leg) gait(g, dt)
-  measure(g, { x, z }, dt)
+  if (!g.training) measure(g, { x, z }, dt)
   g.left += (g.actual + (g.turnRate * C.gauge) / 2) * dt
   g.right += (g.actual - (g.turnRate * C.gauge) / 2) * dt
   const pitch = C.tilt * clamp((g.actual - prev) / dt / C.brake, -1, 1)

@@ -15,7 +15,39 @@
         <p>톱니의 구동기를 회수해 집수탑으로 귀환하세요.</p>
         <div class="launch">
           <button id="start">첫 출격 <b>→</b></button
+          ><button id="duel">모의 교전</button
           ><button id="free">자유 설계</button>
+        </div>
+      </section>
+    </main>
+    <main id="match" hidden>
+      <section>
+        <header>
+          <small>새벽호　 /　 전투 훈련</small>
+          <h2>모의 교전</h2>
+          <p>상대와 장비를 선택하세요. 교전 중에는 장비를 바꿀 수 없습니다.</p>
+        </header>
+        <div id="rivals">
+          <button id="foe-saw">
+            <canvas id="model-saw" width="512" height="288"></canvas>
+            <div></div></button
+          ><button id="foe-echo">
+            <canvas id="model-echo" width="512" height="288"></canvas>
+            <div></div></button
+          ><button id="foe-bell">
+            <canvas id="model-bell" width="512" height="288"></canvas>
+            <div></div>
+          </button>
+        </div>
+        <div class="config">
+          <b>구동계</b><button id="sim-track">무한궤도</button
+          ><button id="sim-wheel">8륜형</button
+          ><button id="sim-leg">6족 보행형</button><b>방어막</b
+          ><button id="port">좌현</button><button id="starboard">우현</button>
+        </div>
+        <div class="confirmDuel">
+          <button id="back" class="sub">제목으로</button
+          ><button id="fight">교전 시작　→</button>
         </div>
       </section>
     </main>
@@ -26,10 +58,13 @@
         <button id="power" class="powerRead"></button>
       </div>
       <div class="box right">
-        <small>01　소금길의 통행료</small><strong id="task"></strong>
+        <small id="missionName">01　소금길의 통행료</small
+        ><strong id="task"></strong>
         <div id="scrap"></div>
       </div>
       <div id="enemy" class="box center"></div>
+      <div id="advice" class="center" hidden></div>
+      <meter class="center" id="hold" hidden min="0" max="1"></meter>
       <div id="alert" class="center"></div>
       <div id="marker"><b>↑</b><span></span></div>
       <div id="route"></div>
@@ -119,16 +154,22 @@
       <section class="box">
         <h2>일시정지</h2>
         <p>우클릭 드래그로 둘러보기 · 휠로 줌</p>
-        <button id="sound" class="sub"></button
+        <button id="quitDuel" class="sub" hidden>상대 변경</button
+        ><button id="sound" class="sub"></button
         ><button id="shake" class="sub"></button
         ><button id="resume">계속 운전　Esc</button>
       </section>
     </main>
     <main id="end" hidden class="overlay">
       <section class="box">
-        <small>01　소금길의 통행료</small>
+        <small id="resultName">01　소금길의 통행료</small>
         <h2 id="result"></h2>
         <p id="stats"></p>
+        <div id="duelResult" hidden>
+          <button id="retry">같은 설정으로 재도전</button
+          ><button class="sub" id="changeEnemy">상대 변경</button
+          ><button class="sub" id="toTitle">제목으로</button>
+        </div>
         <button id="restart">다시 출격　→</button>
       </section>
     </main>
