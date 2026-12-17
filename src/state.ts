@@ -1,6 +1,8 @@
+import { initial, totals, type Editor } from './deck.ts'
 import { C, type Point } from './config.ts'
 export type Side = -1 | 0 | 1
-export type Mode = 'title' | 'drive' | 'build' | 'pause' | 'won' | 'lost'
+export type Mode =
+  'preview' | 'title' | 'drive' | 'build' | 'pause' | 'won' | 'lost'
 export function fresh() {
   return {
     mode: 'title' as Mode,
@@ -23,7 +25,9 @@ export function fresh() {
     scrap: 0,
     salvaged: false,
     side: 0 as Side,
-    choice: 0 as Side,
+    deck: initial(),
+    editor: undefined as Editor | undefined,
+    practice: false,
     engaged: false,
     drive: false,
     repair: 0,
@@ -46,7 +50,7 @@ export function tell(g: Game, message: string, cue = '') {
   g.notice = 2
   g.cue = cue
 }
-export const power = (g: Game) => C.turret + (g.side ? C.shield : 0)
+export const power = (g: Game) => totals(g.deck).use
 export const fighting = (g: Game) => g.engaged && g.armor > 0
 export const sideName = (s: Side) =>
   s === 1 ? '우현' : s === -1 ? '좌현' : '미장착'

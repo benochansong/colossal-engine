@@ -1,6 +1,7 @@
 import './style.css'
 import { C } from './config.ts'
 import { fixedClock } from './motion.ts'
+import { openDeck } from './assembly.ts'
 import { fresh } from './state.ts'
 import { tick, action } from './mission.ts'
 import { renderer } from './render.ts'
@@ -29,12 +30,21 @@ function boot() {
       clock.reset()
     },
   )
-  const hud = ui(g, () => {
-    Object.assign(g, fresh())
-    g.mode = 'drive'
-    control.reset()
-    sound.start()
-  })
+  const hud = ui(
+    g,
+    (practice = false) => {
+      Object.assign(g, fresh())
+      g.mode = practice ? 'preview' : 'drive'
+      if (practice) {
+        g.practice = true
+        g.scrap = C.practiceScrap
+        openDeck(g)
+      }
+      control.reset()
+      sound.start()
+    },
+    control.reset,
+  )
   const clock = fixedClock(() => tick(g, control.keys, C.step))
   function advance(dt: number) {
     while (dt > 0.1) {
@@ -53,7 +63,7 @@ function boot() {
     const dt = last ? Math.min(0.1, (now - last) / 1000) : 0
     last = now
     if (!testing && !document.hidden) clock.advance(dt)
-    scene.draw(g, control, dt, hud.prefs.hover || g.choice, hud.prefs.shake)
+    scene.draw(g, control, dt, hud.prefs.shake)
     hud.update(scene.marker)
     sound.update(
       hud.prefs.sound && g.mode === 'drive',

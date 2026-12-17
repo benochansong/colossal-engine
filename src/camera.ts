@@ -15,7 +15,7 @@ export function follow(
   dt: number,
 ) {
   const blend = (k: number) => 1 - Math.exp(-k * dt)
-  if (g.mode !== 'drive') dt = 0
+  if (g.mode !== 'drive' && g.mode !== 'preview') dt = 0
   if (!v.drag) {
     v.delay = Math.max(0, v.delay - dt)
     if (!v.delay) {

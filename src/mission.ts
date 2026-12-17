@@ -2,10 +2,10 @@ import { drive, moveEnemy } from './motion.ts'
 import { C, distance, type Point } from './config.ts'
 import { fighting, tell, type Game } from './state.ts'
 import { combat, repair } from './combat.ts'
-import { close } from './assembly.ts'
+import { close, openDeck, editorKey } from './assembly.ts'
 export function target(g: Game): [Point, string, number] {
   if (!g.salvaged) return [C.yard, '폐차장 · 고철 회수', C.yardRange]
-  if (!g.side) return [g.p, '방어막 조립', 0]
+  if (!g.side) return [g.p, '방어막 설치', 0]
   if (g.drive) return [C.tower, '집수탑으로 귀환', C.finish]
   if (!g.armor) return [g.enemy, '보조 구동기 회수', C.lootRange]
   return [
@@ -15,17 +15,15 @@ export function target(g: Game): [Point, string, number] {
   ]
 }
 export function action(g: Game, key: string) {
+  if (g.mode === 'build') return editorKey(g, key)
+  if (key === 'KeyB') return openDeck(g)
   if (key === 'Escape') {
     if (g.mode === 'drive') g.mode = 'pause'
-    else if (g.mode === 'pause' || g.mode === 'build') close(g)
+    else if (g.mode === 'pause') close(g)
     return
   }
   if (g.mode !== 'drive') return
-  if (key === 'KeyB') {
-    if (g.engaged) return tell(g, '교전 개시 후 조립 잠김')
-    g.mode = 'build'
-    g.notice = 0
-  }
+
   if (key === 'KeyR') repair(g)
   if (key === 'KeyE') {
     if (!g.salvaged && distance(g.p, C.yard) <= C.yardRange) {

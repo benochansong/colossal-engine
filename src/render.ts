@@ -1,6 +1,7 @@
 import { tracks } from './tracks.ts'
 import { follow } from './camera.ts'
 import { contact, height } from './motion.ts'
+import { moduleView } from './moduleView.ts'
 import * as T from 'three'
 import { C, type Point } from './config.ts'
 import { fighting, type Game } from './state.ts'
@@ -16,6 +17,8 @@ export function renderer(canvas: HTMLCanvasElement) {
   const landscape = world(scene),
     ship = fortress(scene),
     enemy = fortress(scene, true)
+  const layout = moduleView(ship)
+  const overhead = new T.OrthographicCamera(-1, 1, 1, -1, 0.1, 180)
   const wave = ring(scene, -0xff612b, 1, 1, 0.014)
   const arc = group(ship.root)
   const panel = new T.Mesh(
@@ -74,7 +77,7 @@ export function renderer(canvas: HTMLCanvasElement) {
     g: Game,
     control: ReturnType<typeof input>,
     dt: number,
-    preview: number,
+
     shake: boolean,
   ) {
     const title = g.mode === 'title',
@@ -94,9 +97,8 @@ export function renderer(canvas: HTMLCanvasElement) {
     ship.deck.rotation.set(build ? 0 : g.nod, 0, build ? 0 : g.lean)
     animateTracks(g, ship.belt, ship.wheels)
     ship.drive.visible = g.drive
-    const side = build ? preview || g.side : g.side
-    ship.shield.visible = arc.visible = !!side
-    ship.shield.position.x = side * 6
+    const side = layout(g)
+    arc.visible = !!side
     arc.rotation.y = (side * Math.PI) / 2
     const bearing = Math.atan2(g.enemy.x - g.p.x, g.p.z - g.enemy.z)
     ship.turret.rotation.y =
@@ -137,15 +139,18 @@ export function renderer(canvas: HTMLCanvasElement) {
       camera.lookAt(0, 9, 220)
       camera.setViewOffset(w, h, -0.155 * w, 0, w, h)
     } else if (build) {
-      camera.position.copy(p)
-      camera.position.y =
-        p.y +
-        5 +
-        (26 * h) /
-          (2 * Math.tan((Math.PI * 48) / 360) * Math.min(0.66 * h, 0.48 * w))
-      camera.up.set(Math.sin(g.yaw), 0, -Math.cos(g.yaw))
-      camera.lookAt(p)
-      camera.setViewOffset(w, h, w * 0.18, 0, w, h)
+      const unit = 24 / Math.min(0.64 * h, 0.49 * w)
+      Object.assign(overhead, {
+        left: -0.31 * w * unit,
+        right: 0.69 * w * unit,
+        top: 0.44 * h * unit,
+        bottom: -0.56 * h * unit,
+      })
+      overhead.position.copy(p)
+      overhead.position.y += 70
+      overhead.up.set(Math.sin(g.yaw), 0, -Math.cos(g.yaw))
+      overhead.lookAt(p)
+      overhead.updateProjectionMatrix()
     } else {
       follow(camera, g, p, v, dt)
       if (shake && g.mode === 'drive')
@@ -160,7 +165,7 @@ export function renderer(canvas: HTMLCanvasElement) {
       camera,
       g.salvaged,
     )
-    gl.render(scene, camera)
+    gl.render(scene, build ? overhead : camera)
   }
   function marker(q: Point) {
     const v = new T.Vector3(q.x, height(q.x, q.z) + 12, q.z).applyMatrix4(

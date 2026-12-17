@@ -1,0 +1,223 @@
+import { C } from './config.ts'
+export const parts = {
+  core: { name: '온실 코어', cost: 0, use: 0, supply: 0 },
+  shield: { name: '측면 방어막', cost: C.cost, use: C.shield, supply: 0 },
+  generator: { name: '발전기', cost: C.generatorCost, use: 0, supply: C.power },
+  turret: { name: '자동 포탑', cost: C.turretCost, use: C.turret, supply: 0 },
+}
+export type Kind = keyof typeof parts
+export type Item = { id: string; kind: Kind; cell: string; paid: number }
+export type Deck = Item[]
+export const cells = Array.from(
+  { length: C.rows * C.columns },
+  (_, i) =>
+    String.fromCharCode(65 + (i % C.columns)) + (1 + Math.floor(i / C.columns)),
+)
+export function initial(): Deck {
+  return [
+    { id: 'base-turret', kind: 'turret', cell: 'B1', paid: 0 },
+    { id: 'base-core', kind: 'core', cell: 'B2', paid: 0 },
+    { id: 'base-generator', kind: 'generator', cell: 'B3', paid: 0 },
+  ]
+}
+export function direction(deck: Deck) {
+  const s = deck.find((i) => i.kind === 'shield')?.cell
+  return s === 'A2' ? -1 : s === 'C2' ? 1 : 0
+}
+export function totals(deck: Deck) {
+  let use = 0,
+    supply = 0,
+    paid = 0
+  for (const p of deck) {
+    use += parts[p.kind].use
+    supply += parts[p.kind].supply
+    paid += p.paid
+  }
+  return { use, supply, paid }
+}
+export type Operation = { kind: Kind; from?: string }
+export type Editor = {
+  free: boolean
+  base: Deck
+  balance: number
+  draft: Deck
+  history: Deck[]
+  op?: Operation
+  selected?: string
+  hover?: string
+  message: string
+  dialog?: 'reset' | 'discard'
+}
+export function begin(base: Deck, balance: number, free: boolean): Editor {
+  return {
+    base: structuredClone(base),
+    draft: structuredClone(base),
+    balance,
+    free,
+    history: [],
+    message: '',
+    op: !free && !direction(base) ? { kind: 'shield' } : undefined,
+  }
+}
+export function same(a: Deck, b: Deck) {
+  return (
+    a.length === b.length &&
+    a.every((p) =>
+      b.some(
+        (q) =>
+          q.id === p.id &&
+          p.cell === q.cell &&
+          p.kind === q.kind &&
+          p.paid === q.paid,
+      ),
+    )
+  )
+}
+export function evaluate(e: Editor, deck = e.draft) {
+  const { use, supply, paid } = totals(deck)
+  // The difference of paid totals cancels every retained item, including moves.
+  const scrap = e.balance + totals(e.base).paid - paid
+  let reason = ''
+  const ids = new Set<string>(),
+    occupied = new Set<string>()
+  for (const p of deck) {
+    const old = e.base.find((i) => i.id === p.id)
+    if (!cells.includes(p.cell)) {
+      reason = '잘못된 갑판 좌표입니다'
+      break
+    }
+    if (occupied.has(p.cell)) {
+      reason = '이미 사용 중인 칸입니다'
+      break
+    }
+    if (
+      ids.has(p.id) ||
+      !p.id ||
+      (old
+        ? old.kind !== p.kind || old.paid !== p.paid
+        : !p.paid || p.paid !== parts[p.kind].cost)
+    ) {
+      reason = '부품 소유 정보를 확인하세요'
+      break
+    }
+    if (!old && !e.free && p.kind !== 'shield') {
+      reason = '첫 출격에서는 방어막만 설치할 수 있습니다'
+      break
+    }
+    if (p.kind === 'shield' && !['A2', 'C2'].includes(p.cell)) {
+      reason = '방어막은 A2 또는 C2에만 설치할 수 있습니다'
+      break
+    }
+    ids.add(p.id)
+    occupied.add(p.cell)
+  }
+  for (const fixed of initial()) {
+    const item = deck.find((p) => p.id === fixed.id)
+    if (
+      !item ||
+      item.kind !== fixed.kind ||
+      ((!e.free || item.kind === 'core') && item.cell !== fixed.cell)
+    )
+      reason =
+        fixed.kind === 'core'
+          ? '코어는 고정되어 있습니다'
+          : '기본 지급 부품은 유지해야 합니다'
+  }
+  if (deck.filter((p) => p.kind === 'shield').length > 1)
+    reason = '방어막은 한 개만 설치할 수 있습니다'
+  if (!reason && scrap < 0) reason = '고철 ' + -scrap + ' 부족'
+  if (!reason && use > supply) reason = '전력 ' + (use - supply) + ' 부족'
+  return { deck, scrap, use, supply, reason }
+}
+export function proposal(e: Editor, cell: string) {
+  const op = e.op
+  if (!op) return evaluate(e)
+  const occupied = e.draft.find((p) => p.cell === cell)
+  if (occupied)
+    return {
+      ...evaluate(e),
+      reason:
+        cell === op.from
+          ? '원래 칸 · 이동 해제'
+          : occupied.kind === 'core'
+            ? '코어는 고정되어 있습니다'
+            : '이미 사용 중인 칸입니다',
+    }
+  if (op.from)
+    return evaluate(
+      e,
+      e.draft.map((p) => (p.cell === op.from ? { ...p, cell } : p)),
+    )
+  let seq = 1
+  while ([...e.base, ...e.draft].some((p) => p.id === 'extra-' + seq)) seq++
+  return evaluate(e, [
+    ...e.draft,
+    { id: 'extra-' + seq, cell, kind: op.kind, paid: parts[op.kind].cost },
+  ])
+}
+export function clear(e: Editor) {
+  e.op = undefined
+  e.selected = undefined
+  e.hover = undefined
+  e.message = ''
+  e.dialog = undefined
+}
+function record(e: Editor, next: ReturnType<typeof evaluate>) {
+  if (next.reason) {
+    e.message = next.reason
+    return false
+  }
+  if (same(e.draft, next.deck)) return false
+  e.history.push(e.draft)
+  e.draft = next.deck
+  clear(e)
+  return true
+}
+export function choose(e: Editor, cell: string) {
+  if (e.dialog) return
+  if (e.op) {
+    if (e.op.from === cell) return clear(e)
+    record(e, proposal(e, cell))
+    return
+  }
+  clear(e)
+  if (e.draft.some((p) => p.cell === cell)) e.selected = cell
+  else e.message = '먼저 부품을 선택하세요'
+}
+export function move(e: Editor) {
+  const p = e.draft.find((i) => i.cell === e.selected)
+  if (!p || e.dialog) return
+  if (p.kind === 'core' || (!e.free && !p.paid)) {
+    e.message =
+      p.kind === 'core'
+        ? '코어는 고정되어 있습니다'
+        : '첫 출격 기본 부품은 고정입니다'
+    return
+  }
+  clear(e)
+  e.op = { kind: p.kind, from: p.cell }
+}
+export function remove(e: Editor) {
+  if (!e.dialog)
+    record(
+      e,
+      evaluate(
+        e,
+        e.draft.filter((i) => i.cell !== e.selected),
+      ),
+    )
+}
+export function undo(e: Editor) {
+  if (e.dialog) return
+  const prev = e.history.pop()
+  if (prev) {
+    clear(e)
+    e.draft = prev
+  }
+}
+export function resetDraft(e: Editor) {
+  if (e.free && e.dialog === 'reset') {
+    clear(e)
+    record(e, evaluate(e, initial()))
+  }
+}

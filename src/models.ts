@@ -183,6 +183,7 @@ export function fortress(scene: T.Scene, foe = false) {
   for (let i = -b; i < b; i += 1.5)
     part(base, foe ? dark : 0x65777a, 0, 4.51, i, 2 * a - 3, 0.2, 1.4)
   const rotor = group(deck, 0, 6, 0),
+    generator = group(deck),
     turret = group(deck, 0, 5, -8),
     drive = group(deck, 0, 4, 11),
     shield = group(deck, 0, 5, 0)
@@ -244,6 +245,7 @@ export function fortress(scene: T.Scene, foe = false) {
       rib.scale.y = 0.82
     }
     part(base, ivory, 0, 12.2, 0, 2.1, 0.45, 2.1, round)
+    const engine = group(generator, 0, 0, -8)
     for (const x of [-4.9, 4.9]) {
       for (const [y, h, w, c] of [
         [7, 5, 1.65, steel],
@@ -252,18 +254,20 @@ export function fortress(scene: T.Scene, foe = false) {
         [11.3, 0.42, 1.85, steel],
         [11.55, 0.1, 1.28, 0x091820],
       ]) {
-        part(base, c, x, y, 7, w, h, w, round)
+        part(engine, c, x, y, 7, w, h, w, round)
       }
-      part(base, brass, x, 7, 8, 0.24, 4, 0.24)
+      part(engine, brass, x, 7, 8, 0.24, 4, 0.24)
     }
-    part(base, teal, 0, 6.25, 7.7, 7.7, 3.5, 5.4)
-    part(base, ivory, 0, 8, 7.7, 7.9, 0.44, 5.6)
+    part(engine, teal, 0, 6.25, 7.7, 7.7, 3.5, 5.4)
+    part(engine, ivory, 0, 8, 7.7, 7.9, 0.44, 5.6)
     for (let i = -3; i <= 3; i++) {
-      part(base, dark, i, 8.25, 7.7, 0.67, 0.15, 4)
-      part(base, steel, i, 6.25, 10.5, 0.72, 2.5, 0.25)
-      part(base, -0xffaf4a, i, 6.25, 10.66, 0.22, 1.8, 0.06)
+      part(engine, dark, i, 8.25, 7.7, 0.67, 0.15, 4)
+      part(engine, steel, i, 6.25, 10.5, 0.72, 2.5, 0.25)
+      part(engine, -0xffaf4a, i, 6.25, 10.66, 0.22, 1.8, 0.06)
     }
-    for (const x of [-3.5, 3.5]) part(base, orange, x, 6, 10.7, 0.45, 3.5, 0.65)
+    for (const x of [-3.5, 3.5])
+      part(engine, orange, x, 6, 10.7, 0.45, 3.5, 0.65)
+    batch(engine)
     part(base, steel, -4, 10, -4, 0.16, 11, 0.16)
     part(base, orange, -5.45, 14.35, -4, 3, 1.45, 0.12)
     part(base, ivory, -4.65, 14.35, -4, 0.32, 1.46, 0.14)
@@ -282,7 +286,7 @@ export function fortress(scene: T.Scene, foe = false) {
       part(shield, -0x55ffff, 0, 2, i * 1.5, 3.2, 0.55, 0.45)
   }
   batch(base)
-  return { root, deck, rotor, turret, wheels, belt, drive, shield }
+  return { root, deck, generator, rotor, turret, wheels, belt, drive, shield }
 }
 export function prop(g: T.Group, kind: string, r: number) {
   if (kind === 'bus') {

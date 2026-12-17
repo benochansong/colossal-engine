@@ -206,48 +206,6 @@ meter::-webkit-meter-optimum-value {
   font: 900 1.6em/1 sans-serif;
   color: var(--gold);
 }
-#build {
-  background: linear-gradient(90deg, #11263333 50%, #112633cb);
-}
-#grid {
-  position: absolute;
-  top: 50%;
-  left: 32%;
-  transform: translate(-50%, -50%);
-  height: min(66vh, 48vw);
-  aspect-ratio: 0.72;
-  display: grid;
-  grid-template: repeat(3, 1fr) / repeat(3, 1fr);
-  gap: 3px;
-}
-#grid > * {
-  display: grid;
-  place-items: center;
-  border: 1px solid #ffffff9c;
-  background: #1227315e;
-  text-shadow: 0 2px 4px black;
-  font-weight: 800;
-  padding: 0;
-  font-size: min(1.22vw, 2.35vh);
-}
-#grid button {
-  background: #15d4c86b;
-  color: white;
-  border: 2px solid var(--aqua);
-}
-#grid button:hover,
-#grid .chosen {
-  background: #ffac38ae;
-  border-color: var(--gold);
-}
-#build section {
-  position: absolute;
-  right: 4%;
-  top: 50%;
-  transform: translateY(-50%);
-  width: 34%;
-  font-size: clamp(12px, min(1.25vw, 2.25vh), 26px);
-}
 section.box {
   padding: 2em;
   max-height: 95vh;
@@ -286,14 +244,190 @@ section.box button {
   line-height: 2;
 }
 @media (max-width: 900px) {
-  #build section {
-    width: 39%;
-    right: 1%;
-    padding: 1em;
-  }
   .left,
   .right,
   #enemy {
     font-size: 1.6vw;
   }
+}
+.launch,
+#operations,
+footer,
+#previewTools {
+  display: flex;
+  align-items: center;
+  gap: 1em;
+}
+#free {
+  background: var(--ink);
+  color: white;
+  font-size: min(1.4vw, 2.65vh);
+  box-shadow: 0 0.25em #081c24;
+}
+#free:hover {
+  background: #246270;
+}
+#build {
+  font-size: min(1.28vw, 2.22vh);
+  background: linear-gradient(90deg, #102e3c69, #102e3c39 40%, #102933b0);
+}
+#board {
+  position: absolute;
+  left: 31%;
+  top: 44%;
+  transform: translate(-50%, -50%);
+  height: min(64vh, 49vw);
+  aspect-ratio: 0.75;
+}
+#board > b,
+#board > span {
+  position: absolute;
+  background: #102933ed;
+  padding: 0.4em 0.9em;
+  color: var(--aqua);
+  font-weight: 800;
+  white-space: nowrap;
+}
+#board > b {
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: 107%;
+}
+#board > span {
+  right: 138%;
+  top: 47%;
+}
+#board > span + span {
+  left: 138%;
+  right: auto;
+}
+#grid {
+  height: 100%;
+  display: grid;
+  grid-template: repeat(3, 1fr) / repeat(3, 1fr);
+  gap: 2px;
+}
+#grid button {
+  padding: 0;
+  position: relative;
+  color: white;
+  background: #06202e25;
+  border: 1px solid #fff9dfad;
+}
+#grid b,
+#grid span:not(:empty),
+#grid em {
+  position: absolute;
+  background: #102933df;
+  padding: 0.16em 0.4em;
+  font-size: 0.87em;
+}
+#grid b {
+  left: 0;
+  top: 0;
+}
+#grid span {
+  bottom: 3%;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  font-size: 0.8em !important;
+}
+#grid em {
+  right: 0;
+  top: 0;
+  font-style: normal;
+}
+#grid em:empty {
+  display: none;
+}
+#grid .valid {
+  background: #10edca36;
+  border: 2px solid var(--aqua);
+  box-shadow: inset 0 0 1.3em #13ffdb85;
+  color: var(--aqua);
+}
+#grid .invalid em {
+  color: #ffab8b;
+}
+#grid .active,
+#grid button:hover {
+  border: 2px solid var(--gold);
+  background: #ffaf3647;
+}
+#build section {
+  position: absolute;
+  top: 44%;
+  transform: translateY(-50%);
+  right: 4%;
+  width: 34%;
+  max-height: 82vh;
+  padding: 1.5em 1.8em;
+}
+#build h2 {
+  margin: 0.15em 0;
+  font-size: 1.85em;
+}
+#help,
+#reason {
+  font-size: 0.93em;
+}
+#cards button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: #274653;
+  color: white;
+  border: 1px solid #47636d;
+  padding: 0.85em;
+}
+#cards span {
+  font-size: 0.88em;
+  color: var(--gold);
+}
+#cards button:hover,
+#cards .active {
+  background: #165955;
+  border-color: var(--aqua);
+}
+#selection {
+  margin-top: 1em;
+  font-weight: bold;
+}
+#operations button,
+#restore {
+  padding: 0.55em;
+}
+#reason {
+  margin-top: 0.45em;
+  color: var(--aqua);
+}
+footer {
+  position: absolute;
+  bottom: 0;
+  width: 100%;
+  background: #0f2833;
+  padding: 2.4vh 4vw;
+}
+#cost {
+  margin-right: auto;
+  color: var(--gold);
+  font-weight: 800;
+  white-space: nowrap;
+}
+button:disabled {
+  opacity: 0.45;
+  pointer-events: none;
+}
+#confirm {
+  position: absolute;
+  inset: 0;
+}
+#previewTools {
+  bottom: 3vh;
+  padding: 0.6em 0.6em 0.6em 1.4em;
+  background: #102933ed;
+}
+#home {
+  margin-top: 0.7em;
 }

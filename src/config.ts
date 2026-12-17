@@ -1,4 +1,9 @@
 export const C = {
+  rows: 3,
+  columns: 3,
+  practiceScrap: 90,
+  generatorCost: 25,
+  turretCost: 20,
   start: { x: 0, z: 220 },
   yard: { x: 0, z: 120 },
   enemy: { x: 55, z: -30 },

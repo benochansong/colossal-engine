@@ -2,7 +2,8 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { fresh } from '../src/state.ts'
 import { action, tick } from '../src/mission.ts'
-import { confirmShield } from '../src/assembly.ts'
+import { choose, move } from '../src/deck.ts'
+import { apply } from '../src/assembly.ts'
 import { covered } from '../src/combat.ts'
 import { C } from '../src/config.ts'
 const make = () => ({ ...fresh(), mode: 'drive' })
@@ -34,25 +35,36 @@ test('순서와 잔액, 설치 취소, 중복 차감 방지, 무료 이전', () 
   const g = make()
   const install = (s) => {
     action(g, 'KeyB')
-    g.choice = s
-    confirmShield(g)
+    if (!g.editor) return
+    if (g.side) {
+      choose(g.editor, g.side < 0 ? 'A2' : 'C2')
+      move(g.editor)
+    }
+    choose(g.editor, s < 0 ? 'A2' : 'C2')
+    apply(g)
   }
   install(1)
   assert.equal(g.side, 0)
-  action(g, 'Escape')
+  assert.equal(g.mode, 'drive')
   g.p = { ...C.yard }
   action(g, 'KeyE')
   action(g, 'KeyE')
   action(g, 'KeyB')
-  g.choice = -1
+  choose(g.editor, 'A2')
   action(g, 'Escape')
   assert.equal(g.scrap, 30)
+  assert.equal(g.editor.dialog, 'discard')
+  action(g, 'Escape')
+  action(g, 'Undo')
+  action(g, 'Escape')
   g.scrap = 19
   install(1)
   assert.equal(g.side, 0)
+  action(g, 'Escape')
+  action(g, 'Escape')
   g.scrap = 30
   install(1)
-  confirmShield(g)
+  apply(g)
   install(1)
   assert.equal(g.scrap, 10)
   install(-1)

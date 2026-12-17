@@ -60,7 +60,11 @@ try {
     const width = i === 1 ? 1920 : 1280
     await p.setViewportSize({ width, height: (width * 9) / 16 })
     await p.click(i ? '#restart' : '#start')
-    assert.equal((await read()).time, 0)
+    const fresh = await read()
+    assert.deepEqual(
+      [fresh.time, fresh.scrap, fresh.deck.length, fresh.side, fresh.practice],
+      [0, 0, 3, 0, false],
+    )
     await hold('w', 11)
     await hold('Space', 1)
     await press('e')
@@ -74,7 +78,7 @@ try {
       break
     }
     await press('b')
-    await p.click(side < 0 ? '#port' : '#star')
+    await p.click(side < 0 ? '#A2' : '#C2')
     assert.ok(
       await p
         .locator('#build section')

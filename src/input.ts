@@ -27,6 +27,17 @@ export function input(
   window.addEventListener('blur', clear)
   document.addEventListener('visibilitychange', clear)
   window.addEventListener('keydown', (e) => {
+    if (g.mode === 'build') {
+      if (e.ctrlKey && e.code === 'KeyZ') {
+        e.preventDefault()
+        if (!e.repeat) act('Undo')
+      }
+      if (e.code === 'Escape' && !e.repeat) act('Escape')
+      if (e.code === 'Space') e.preventDefault()
+      keys.clear()
+      view.drag = false
+      return
+    }
     if (
       ![
         'KeyW',
@@ -45,12 +56,16 @@ export function input(
     if (e.repeat || keys.has(e.code)) return
     keys.add(e.code)
     act(e.code)
-    if (g.mode !== 'drive') view.drag = false
+    if (g.editor) {
+      keys.clear()
+      view.drag = false
+    }
   })
   window.addEventListener('keyup', (e) => keys.delete(e.code))
   window.addEventListener('contextmenu', (e) => e.preventDefault())
   window.addEventListener('mousedown', (e) => {
-    if (e.button === 2 && g.mode === 'drive') view.drag = true
+    if (e.button === 2 && (g.mode === 'drive' || g.mode === 'preview'))
+      view.drag = true
   })
   const release = () => {
     if (view.drag) view.delay = C.returnDelay
@@ -59,7 +74,7 @@ export function input(
   window.addEventListener('mouseup', release)
   document.addEventListener('mouseleave', release)
   window.addEventListener('mousemove', (e) => {
-    if (view.drag && g.mode === 'drive') {
+    if (view.drag && (g.mode === 'drive' || g.mode === 'preview')) {
       view.angle -= e.movementX * 0.005
       view.angle = Math.atan2(Math.sin(view.angle), Math.cos(view.angle))
       view.pitch = clamp(view.pitch + e.movementY * 0.004, -0.27, 0.72)
@@ -69,7 +84,7 @@ export function input(
     'wheel',
     (e) => {
       e.preventDefault()
-      if (g.mode === 'drive')
+      if (g.mode === 'drive' || g.mode === 'preview')
         view.zoom = clamp(view.zoom + e.deltaY * 0.035, C.zoomMin, C.zoomMax)
     },
     { passive: false },
@@ -77,6 +92,7 @@ export function input(
   return {
     keys,
     view,
+    clear,
     reset() {
       clear()
       Object.assign(view, initial)

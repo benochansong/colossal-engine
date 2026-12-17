@@ -1,73 +1,46 @@
 import { C, distance, type Point } from './config.ts'
-import { sideName, fighting, power, type Game, type Side } from './state.ts'
+import { sideName, fighting, power, type Game, fresh } from './state.ts'
 import { target } from './mission.ts'
-import { problem, confirmShield, close } from './assembly.ts'
+import { editorUI } from './editorUI.ts'
+import { close } from './assembly.ts'
 import { covered } from './combat.ts'
 const el = (id: string) => document.getElementById(id)!
 function label(id: string, value: string) {
   const e = el(id)
   if (e.textContent !== value) e.textContent = value
 }
-export function ui(g: Game, start: () => void) {
-  const prefs = { shake: true, sound: true, hover: 0 as Side }
+export function ui(
+  g: Game,
+  start: (practice?: boolean) => void,
+  reset: () => void,
+) {
+  const prefs = { shake: true, sound: true }
   el('start').onclick = el('restart').onclick = () => {
-    prefs.hover = 0
     start()
   }
   el('sound').onclick = () => (prefs.sound = !prefs.sound)
   el('shake').onclick = () => (prefs.shake = !prefs.shake)
-  el('cancel').onclick = el('resume').onclick = () => close(g)
-  el('install').onclick = () => confirmShield(g)
-  for (const s of [-1, 1] as const) {
-    const b = el(s < 0 ? 'port' : 'star')
-    b.onmouseenter = () => (prefs.hover = s)
-    b.onmouseleave = () => (prefs.hover = 0)
-    b.onclick = () => {
-      g.choice = s
-      g.notice = 0
-    }
+  el('resume').onclick = () => close(g)
+  el('free').onclick = () => start(true)
+  el('home').onclick = () => {
+    Object.assign(g, fresh())
+    reset()
   }
+  const updateDeck = editorUI(g)
   function update(
     marker: (q: Point) => { top: number; left: number; angle: number },
   ) {
-    for (const id of ['title', 'drive', 'build', 'pause', 'end'])
+    for (const id of ['title', 'preview', 'drive', 'build', 'pause', 'end'])
       el(id).hidden =
         id !== (g.mode === 'lost' || g.mode === 'won' ? 'end' : g.mode)
-    if (g.mode !== 'build') prefs.hover = 0
+    if (g.mode === 'preview') return updateDeck()
     if (g.mode === 'title') return
     if (g.mode === 'pause') {
       label('sound', '소리　' + (prefs.sound ? '켜짐' : '꺼짐'))
       label('shake', '화면 흔들림　' + (prefs.shake ? '켜짐' : '꺼짐'))
       return
     }
-    if (g.mode === 'build') {
-      const s = prefs.hover || g.choice
-      el('port').classList.toggle('chosen', g.choice === -1)
-      el('star').classList.toggle('chosen', g.choice === 1)
-      label(
-        'preview',
-        s ? sideName(s) + ' 보호 · 120°' : '현재　' + sideName(g.side),
-      )
-      label(
-        'cost',
-        '설치 후　고철 ' +
-          (g.scrap - (g.side ? 0 : C.cost) < 0
-            ? '부족'
-            : g.scrap - (g.side ? 0 : C.cost)) +
-          '　전력 ' +
-          (C.turret + C.shield) +
-          ' / ' +
-          C.power,
-      )
-      label(
-        'reason',
-        g.notice > 0
-          ? g.message
-          : problem(g, s) ||
-              (g.side ? '이동 비용 없음' : '설치 비용 · 고철 20'),
-      )
-      return
-    }
+    if (g.mode === 'build') return updateDeck()
     if (g.mode !== 'drive') {
       label('result', g.mode === 'won' ? '귀환 성공' : '출격 실패')
       label(

@@ -13,7 +13,10 @@
         <div class="tag"><i></i> 움직이는 요새</div>
         <h1>COLOSSAL<br />ENGINE<span>.</span></h1>
         <p>톱니의 구동기를 회수해 집수탑으로 귀환하세요.</p>
-        <button id="start">첫 출격 <b>→</b></button>
+        <div class="launch">
+          <button id="start">첫 출격 <b>→</b></button
+          ><button id="free">자유 설계</button>
+        </div>
       </section>
     </main>
     <main id="drive" hidden>
@@ -32,30 +35,52 @@
       <div id="notice" class="center"></div>
       <div id="controls" class="center"></div>
     </main>
+    <main id="preview" hidden>
+      <div class="box left">
+        <small>새벽호　 /　자유 설계</small><strong>설계 미리보기</strong>
+        <div id="summary"></div>
+      </div>
+      <div class="box right">
+        제목으로 나가면 설계가 초기화됩니다.<br /><button id="home" class="sub">
+          제목으로
+        </button>
+      </div>
+      <div class="center" id="previewTools">
+        우클릭 회전　 ·　 휠 확대 / 축소　
+        <button id="editAgain">B　다시 편집</button>
+      </div>
+    </main>
     <main id="build" hidden>
-      <div id="grid">
-        <div></div>
-        <div>자동 포탑</div>
-        <div></div>
-        <button id="port">좌현</button>
-        <div>코어</div>
-        <button id="star">우현</button>
-        <div></div>
-        <div>발전기</div>
-        <div></div>
+      <div id="board">
+        <b>▲　선수</b><span>좌현</span><span>우현</span>
+        <div id="grid"></div>
       </div>
       <section class="box">
-        <small>새벽호　 /　갑판 조립</small>
-        <h2>측면 방어막</h2>
-        <p>
-          장착한 쪽을 톱니로 향하세요.<br />교전 전에는 무료로 옮길 수 있습니다.
-        </p>
-        <strong id="preview"></strong>
-        <p id="cost"></p>
+        <small id="scope"></small>
+        <h2>갑판 편집</h2>
+        <div id="help"></div>
+        <div id="cards"></div>
+        <div id="selection"></div>
+        <div id="operations">
+          <button class="sub" id="move">이동</button
+          ><button class="sub" id="remove">철거</button>
+        </div>
         <div id="reason"></div>
-        <button id="install">설치 확정</button
-        ><button class="sub" id="cancel">취소　Esc</button>
+        <button id="restore" class="sub">기본 배치 복원</button>
       </section>
+      <footer>
+        <div id="cost"></div>
+        <button class="sub" id="undo">되돌리기　Ctrl+Z</button
+        ><button class="sub" id="cancel">변경 취소</button
+        ><button id="install">변경 적용</button>
+      </footer>
+      <div class="overlay" id="confirm" hidden>
+        <div class="box">
+          <h2 id="question"></h2>
+          <button class="sub" id="stay">계속 편집</button>
+          <button id="yes"></button>
+        </div>
+      </div>
     </main>
     <main id="pause" hidden class="overlay">
       <section class="box">

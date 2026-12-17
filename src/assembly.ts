@@ -1,25 +1,57 @@
-import { C } from './config.ts'
-import { tell, type Game, type Side } from './state.ts'
-export function problem(g: Game, s: Side) {
-  if (g.engaged) return '교전 개시 후 조립 잠김'
-  if (!g.salvaged) return '폐차장에서 먼저 고철을 회수하세요'
-  if (!s) return '좌현 또는 우현을 선택하세요'
-  if (s === g.side) return '이미 설치한 위치입니다'
-  if (!g.side && g.scrap < C.cost) return '고철 부족'
-  if (C.turret + C.shield > C.power) return '공급 전력 부족'
-  return ''
-}
-export function close(g: Game) {
-  g.mode = 'drive'
-  g.choice = 0
+import { tell, type Game } from './state.ts'
+import { begin, clear, direction, evaluate, same, undo } from './deck.ts'
+export function openDeck(g: Game) {
+  if (g.mode !== (g.practice ? 'preview' : 'drive')) return
+  if (!g.practice) {
+    if (g.engaged) return tell(g, '교전 개시 후 조립 잠김')
+    if (!g.salvaged) return tell(g, '폐차장에서 고철을 먼저 회수하세요')
+  }
+  g.editor = begin(g.deck, g.scrap, g.practice)
+  g.mode = 'build'
   g.notice = 0
 }
-export function confirmShield(g: Game) {
-  if (g.mode !== 'build') return
-  const reason = problem(g, g.choice)
-  if (reason) return tell(g, reason)
-  if (!g.side) g.scrap -= C.cost
-  g.side = g.choice
+export function close(g: Game) {
+  g.editor = undefined
+  g.mode = g.practice ? 'preview' : 'drive'
+  g.notice = 0
+}
+export function cancel(g: Game) {
+  const e = g.editor
+  if (!e) return
+  if (!same(e.base, e.draft)) e.dialog = 'discard'
+  else close(g)
+}
+export function editorKey(g: Game, key: string) {
+  const e = g.editor
+  if (!e) return
+  if (key === 'Undo') undo(e)
+  if (key === 'Escape') {
+    if (e.dialog) e.dialog = undefined
+    else if (e.op || e.selected) clear(e)
+    else cancel(g)
+  }
+}
+export function apply(g: Game) {
+  const e = g.editor
+  if (!e || g.mode !== 'build' || e.dialog || same(e.base, e.draft)) return
+  if (
+    e.free !== g.practice ||
+    (!g.practice && (!g.salvaged || g.engaged)) ||
+    !same(e.base, g.deck) ||
+    e.balance !== g.scrap
+  ) {
+    e.message = '상태가 바뀌었습니다. 다시 열어 주세요'
+    return
+  }
+  const next = evaluate(e)
+  if (next.reason) {
+    e.message = next.reason
+    return
+  }
+  g.deck = structuredClone(next.deck)
+  g.scrap = next.scrap
+  g.side = direction(g.deck)
   close(g)
-  tell(g, '방어막 가동', 'collect')
+  if (!g.practice)
+    tell(g, g.side ? '방어막 가동' : '방어막 철거 · 고철 환급', 'collect')
 }
