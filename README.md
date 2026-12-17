@@ -259,3 +259,7 @@ Three.js와 Fontsource의 Anton, Noto Sans KR을 사용합니다. 라이선스�
 - `npm run dev`로 시작한 주소 끝에 `?diagnose`를 붙이면 개발 빌드에서만 로컬 관찰 기록을 켭니다. 콘솔의 `window.playTrace`는 최근 64개 진행 이벤트와 초 단위 경과 시간, 편집 시간, 범위 이탈을 제외한 방어율을 표시합니다. 이전 기록은 같은 탭의 `window.previousTrace`에서 확인합니다. 탭 전환은 종료로 처리하지 않습니다. 명시적 종료가 없는 중단은 원인 미상입니다. 전체 입력이나 좌표는 기록하지 않습니다.
 - `node tests/flight.mjs standard explore challenge`는 세 난이도의 직행형 원정을 실행합니다. `tests/standard.route`는 자동 주행으로 얻은 고정 입력입니다. 각 문자는 1/60초의 W·S·A·D·Space 조합을 A부터 시작하는 비트 마스크로 기록합니다. +는 단축키, !는 버튼 클릭입니다. 사용자 진단 기록과 무관합니다.
 - `node tests/stability.mjs`로 반복 실행을, `node tests/profile.mjs`로 지형·충돌·접지 계산을 검사합니다. `node tests/summary.mjs`로 저장된 측정 전후 기록을 정리합니다. [성능 결과표](reports/PERFORMANCE.md)와 [초심자 기록표](reports/OBSERVATION.md)를 참고하세요.
+
+## HTML5 패키지
+
+`npm run package`로 release 폴더에 ZIP을 만들고 `npm run test:zip`으로 새 임시 폴더에서 Chrome 검증을 실행합니다. [검증 기록](release/RELEASE_REPORT.md)과 [업로드 안내](release/ITCH_UPLOAD_GUIDE_KO.md)를 확인하세요.

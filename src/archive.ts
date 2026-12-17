@@ -46,6 +46,31 @@ export function archive(g: Game, v: Vault, clear: () => void) {
     dlg.scrollTop = 0
   }
   dlg.onclose = clear
+  document.getElementById('controlsGuide')!.onclick = () => {
+    open('새벽호 조작 안내')
+    for (const [group, lines] of [
+      [
+        '주행과 시점',
+        'W 전진　 S 감속·후진　 A / D 좌우 선회　 Space 제동\n우클릭 드래그로 둘러보고 휠로 거리를 조절하세요. 8륜은 움직일 때 선회합니다.',
+      ],
+      [
+        '회수와 정비',
+        'E 자원·잔해 회수　 B 갑판 조립　 G 구동계　 I 부품 관리\n폐차장에서 고철을 회수한 뒤 정차해 B를 누르세요. 좌현이나 우현을 선택하고 변경을 적용하세요.',
+      ],
+      [
+        '교전',
+        'Q 전력 우선순위　 P 전원 제어　 H 수리 대상　 R 수리\n충격파가 오기 전에 방어막을 단 옆면을 적에게 돌리세요. 전투 중 패널을 열어도 시간은 흐릅니다.',
+      ],
+      [
+        '메뉴',
+        'Esc 창 닫기·일시정지　 Ctrl + Z 편집 취소　 Enter 엔딩 건너뛰기',
+      ],
+    ]) {
+      const card = el('article')
+      el('strong', group, card)
+      el('p', lines, card)
+    }
+  }
   function confirm(title: string, details: string, accept: () => void) {
     open(title)
     el('p', details)

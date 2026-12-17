@@ -36,8 +36,9 @@ async function boot() {
     scene = renderer(document.querySelector('canvas')!)
   } catch (error) {
     console.error(error)
-    document.body.innerText =
-      '3D 화면을 시작할 수 없습니다. WebGL 2를 지원하는 브라우저에서 하드웨어 가속을 켜고 다시 시도하세요.'
+    failure(
+      '3D 화면을 시작할 수 없습니다. WebGL 2를 지원하는 브라우저에서 하드웨어 가속을 켜고 다시 시도하세요.',
+    )
     return
   }
   let last = 0
@@ -177,4 +178,22 @@ async function boot() {
   }
   requestAnimationFrame(frame)
 }
-boot()
+function failure(message: string) {
+  const panel = document.createElement('main')
+  panel.className = 'overlay'
+  const box = document.createElement('section')
+  box.className = 'box'
+  box.innerText = message + '\n'
+  const retry = document.createElement('button')
+  retry.textContent = '다시 시도'
+  retry.onclick = () => location.reload()
+  box.append(retry)
+  panel.append(box)
+  document.body.replaceChildren(panel)
+}
+boot().catch((error) => {
+  console.error(error)
+  failure(
+    '게임 자료를 불러오지 못했습니다. 파일을 다시 풀거나 브라우저를 새로고침하세요.',
+  )
+})

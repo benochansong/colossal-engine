@@ -1547,3 +1547,34 @@ button:disabled {
 #title .archives button {
   font-size: min(1.1vw, 2.05vh);
 }
+
+#match section,
+.overlay section {
+  max-height: 95vh;
+  max-width: 96vw;
+  overflow: auto;
+}
+#archive article p {
+  white-space: pre-line;
+  line-height: 1.7;
+}
+@media (max-height: 600px), (max-width: 1000px) {
+  :root {
+    font-size: clamp(10px, 1.25vw, 14px);
+  }
+  #title .archives button,
+  .levels button,
+  #controls {
+    font-size: max(10px, 1.08vw);
+  }
+  #build footer {
+    gap: 0.35em;
+    padding-inline: 1vw;
+  }
+  #build footer button {
+    padding-inline: 0.58em;
+  }
+  #pause section {
+    line-height: 1.35;
+  }
+}

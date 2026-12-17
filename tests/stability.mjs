@@ -95,7 +95,10 @@ try {
     if ([0, 1, 5, 10].includes(i)) await measure('retry-' + i)
   }
   assert.deepEqual(errors, [])
-  writeFileSync('reports/stability.json', JSON.stringify(rows, null, 2) + '\n')
+  writeFileSync(
+    'reports/' + (process.argv[2] || 'stability') + '.json',
+    JSON.stringify(rows, null, 2) + '\n',
+  )
   for (const row of rows.slice(-3)) {
     assert.equal(row.geometries, rows.at(-4).geometries)
     assert.equal(row.textures, rows.at(-4).textures)

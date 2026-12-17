@@ -27,7 +27,17 @@ export function input(
   window.addEventListener('blur', clear)
   document.addEventListener('visibilitychange', clear)
   window.addEventListener('keydown', (e) => {
-    if (document.getElementById('archive')?.hasAttribute('open')) return
+    if (
+      document.getElementById('archive')?.hasAttribute('open') ||
+      (e.target instanceof HTMLElement &&
+        e.target.closest('input, textarea, select, [contenteditable]')) ||
+      e.isComposing ||
+      (e.code === 'Escape' && document.fullscreenElement) ||
+      !['drive', 'preview', 'pause', 'ending', 'build', 'garage'].includes(
+        g.mode,
+      )
+    )
+      return
     if (g.mode === 'ending') {
       e.preventDefault()
       if (!e.repeat) act(e.code)
@@ -98,14 +108,19 @@ export function input(
     }
   })
   window.addEventListener('keyup', (e) => keys.delete(e.code))
-  window.addEventListener('contextmenu', (e) => e.preventDefault())
+  const cameraActive = () =>
+    (g.mode === 'drive' || g.mode === 'preview') &&
+    g.cargo.panel !== 'manage' &&
+    !document.querySelector('#archive[open]')
+  window.addEventListener('contextmenu', (e) => {
+    if (cameraActive()) e.preventDefault()
+  })
   window.addEventListener('mousedown', (e) => {
     if (
       (e.target as HTMLElement)?.closest?.('button, #panel, #service, #cargo')
     )
       return
-    if (e.button === 2 && (g.mode === 'drive' || g.mode === 'preview'))
-      view.drag = true
+    if (e.button === 2 && cameraActive()) view.drag = true
   })
   const release = () => {
     if (view.drag) view.delay = C.returnDelay
@@ -123,7 +138,13 @@ export function input(
   window.addEventListener(
     'wheel',
     (e) => {
-      if ((e.target as HTMLElement)?.closest?.('#panel,#cargo,#archive')) return
+      if (
+        !cameraActive() ||
+        !document.hasFocus() ||
+        e.ctrlKey ||
+        (e.target as HTMLElement)?.closest?.('#panel,#service,#cargo,#archive')
+      )
+        return
       e.preventDefault()
       if (g.mode === 'drive' || g.mode === 'preview')
         view.zoom = clamp(view.zoom + e.deltaY * 0.035, C.zoomMin, C.zoomMax)

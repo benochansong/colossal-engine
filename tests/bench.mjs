@@ -27,7 +27,7 @@ try {
       )
     })
     for (const area of ['salt', 'port', 'north'])
-      for (let rep = 1; rep <= 3; rep++) {
+      for (let rep = 1; rep <= Number(process.argv[4] || 3); rep++) {
         const row = await p.evaluate(
           async ({ area, rep, width }) => {
             const {
