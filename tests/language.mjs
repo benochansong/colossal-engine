@@ -87,6 +87,13 @@ try {
   assert.equal(yard.run.latest.scrap, 10)
   await esc()
   await click('pauseOptions')
+  const checkPicker = async () => {
+    const dialog = p.getByRole('dialog')
+    for (const name of ['English', '한국어']) {
+      assert.equal(await dialog.getByRole('button', { name, exact: true }).count(), 1)
+    }
+  }
+  await checkPicker()
   const cdp = await ctx.newCDPSession(p)
   const metrics = async () => {
     await cdp.send('HeapProfiler.collectGarbage')
@@ -103,6 +110,7 @@ try {
     ]
   }
   await toggle('en')
+  await checkPicker()
   const before = await game()
   assert.equal(before.mode, 'pause')
   const first = await metrics()

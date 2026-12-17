@@ -38,7 +38,15 @@ export function settings(p: Options) {
     }
     const langs = document.createElement('div')
     picker(langs)
-    row(t('language', {}, 'ko'), langs)
+    const languageRow = document.createElement('div')
+    languageRow.className = 'option'
+    const caption = document.createElement('span')
+    caption.id = 'settingsLanguage'
+    caption.textContent = t('language', {}, 'ko')
+    langs.setAttribute('role', 'group')
+    langs.setAttribute('aria-labelledby', caption.id)
+    languageRow.append(caption, langs)
+    dialog.append(languageRow)
     const note = document.createElement('small')
     note.id = 'settingsNote'
     dialog.append(note)
