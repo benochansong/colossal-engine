@@ -133,14 +133,16 @@ export function ui(g: Game, start: () => void) {
         (d > C.waveRange
           ? '범위 밖'
           : ok
-            ? '◆ 방어 가능'
+            ? '◆ ' + sideName(g.side) + ' 방어 가능'
             : '⚠ 방어 불가 · ' + turn + ' 선회'),
     )
     const m = el('marker'),
       pos = marker(q)
     m.hidden = !r
     m.style.left = pos.left + '%'
-    m.style.top = pos.top + '%'
+    m.style.top =
+      Math.max(fight && g.wave <= C.warning ? 29 : 23, Math.min(77, pos.top)) +
+      '%'
     ;(m.firstElementChild as HTMLElement).style.transform =
       'rotate(' + pos.angle + 'rad)'
     m.lastElementChild!.textContent =
@@ -152,7 +154,16 @@ export function ui(g: Game, start: () => void) {
         (g.repair ? '　수리 중 ' + g.repair.toFixed(1) + '초' : ''),
     )
     const hints = [
-      Math.abs(g.speed).toFixed(1) + ' m/s',
+      (g.braking
+        ? '제동'
+        : Math.abs(g.actual) < 0.01
+          ? '정지'
+          : g.actual > 0
+            ? '전진'
+            : '후진') +
+        ' ' +
+        Math.abs(g.actual).toFixed(1) +
+        ' m/s',
       'W S 전후진',
       'A D 선회',
       'Space 제동',

@@ -9,11 +9,20 @@ try {
     channel: 'chrome',
     args: ['--enable-unsafe-swiftshader'],
   })
-  const p = await browser.newPage()
+  const context = await browser.newContext()
+  const p = await context.newPage()
   const errors = []
   p.on('pageerror', (e) => errors.push(e.message))
   p.on('response', (r) => {
     if (r.status() >= 400) errors.push(r.url())
+  })
+  await p.addInitScript(() => {
+    window.engineCount = 0
+    const start = OscillatorNode.prototype.start
+    OscillatorNode.prototype.start = function (...args) {
+      if (this.type === 'triangle') window.engineCount++
+      return start.apply(this, args)
+    }
   })
   await p.goto(server.resolvedUrls.local[0] + '?test')
   await p.waitForFunction(() => window.simulation)
@@ -99,10 +108,77 @@ try {
     await approach('enemy', 30)
     await press('e')
     assert.ok((await read()).drive)
+    // Clear the wreck before swinging the long front corners around.
+    await hold('s', 3)
+    await hold('Space', 1)
     await approach('tower', 25)
     const g = await read()
     assert.equal(g.mode, 'won')
     console.log(width, side, g.time, g.blocks)
+  }
+  assert.equal(await p.evaluate(() => window.engineCount), 1)
+  for (const width of [1280, 1920]) {
+    await p.setViewportSize({ width, height: (width * 9) / 16 })
+    await p.reload()
+    await p.waitForFunction(() => window.simulation)
+    await p.click('#start')
+    const capture = async (name) => {
+      await p.evaluate(
+        () =>
+          new Promise((r) =>
+            requestAnimationFrame(() => requestAnimationFrame(() => r(true))),
+          ),
+      )
+      await p.screenshot({ path: 'dist/' + name + width + '.jpg', quality: 85 })
+    }
+    await p.evaluate(() => (simulation.g.p.x = -40))
+    await hold('w', 5.8)
+    await capture('hill')
+    await hold('w', 4)
+    await hold('Space', 1.5)
+    assert.ok((await read()).p.z < 146)
+    await hold('s', 17)
+    await hold('Space', 1)
+    assert.ok((await read()).p.z > 210)
+    await p.evaluate(() => Object.assign(simulation.g.p, { x: 43, z: 205 }))
+    await hold('w', 5.5)
+    await hold('Space', 1.5)
+    await capture('pass')
+    await p.mouse.move(width / 2, 300)
+    await p.mouse.down({ button: 'right' })
+    await p.mouse.move(width / 2 + 314, 300, { steps: 3 })
+    await p.waitForFunction(() => simulation.view.lift > 0.1)
+    await capture('pier')
+    await p.mouse.up({ button: 'right' })
+    await p.waitForFunction(
+      () =>
+        Math.abs(simulation.view.angle) < 0.05 && simulation.view.lift < 0.05,
+    )
+    await p.mouse.wheel(0, -1200)
+    await p.waitForFunction(() => simulation.view.zoom === 28)
+    await p.mouse.wheel(0, 2000)
+    await p.waitForFunction(() => simulation.view.distance > 64)
+    await hold('w', 6)
+    await hold('Space', 1.5)
+    assert.ok((await read()).p.z < 130)
+    await p.keyboard.down('w')
+    const other = await p.context().newPage()
+    await other.bringToFront()
+    const hidden = await p.evaluate(() => document.hidden)
+    await p.bringToFront()
+    await other.close()
+    console.log('real tab hidden:', hidden)
+    if (!hidden)
+      await p.evaluate(() =>
+        document.dispatchEvent(new Event('visibilitychange')),
+      )
+    await wait(1)
+    await p.keyboard.up('w')
+    assert.equal((await read()).speed, 0)
+    console.log(
+      width,
+      'mound, passage, occlusion, orbit return, zoom, visibility reset',
+    )
   }
   assert.deepEqual(errors, [])
 } finally {

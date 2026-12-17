@@ -1,4 +1,5 @@
-import { C, clamp, distance, obstacles, type Point } from './config.ts'
+import { drive, moveEnemy } from './motion.ts'
+import { C, distance, type Point } from './config.ts'
 import { fighting, tell, type Game } from './state.ts'
 import { combat, repair } from './combat.ts'
 import { close } from './assembly.ts'
@@ -37,44 +38,13 @@ export function action(g: Game, key: string) {
     } else tell(g, '회수할 물자가 없습니다')
   }
 }
-// Project out of contact along its normal, preserving tangential motion.
-function move(p: Point, x: number, z: number, r: number, other: Point) {
-  const limit = C.edge - r
-  p.x += x
-  p.z += z
-  function push(q: Point, min: number) {
-    const d = distance(p, q)
-    if (d < min && d > 0) {
-      p.x += ((p.x - q.x) * (min - d)) / d
-      p.z += ((p.z - q.z) * (min - d)) / d
-    }
-  }
-  for (let i = 0; i < 3; i++) {
-    for (const o of obstacles) push(o, o.r + r)
-    push(other, C.radius + C.enemyRadius)
-    p.x = clamp(p.x, -limit, limit)
-    p.z = clamp(p.z, -limit, limit)
-  }
-}
 export function tick(g: Game, keys: Set<string>, dt: number) {
   if (g.mode !== 'drive') return
   g.time += dt
   g.notice -= dt
   g.flash = Math.max(0, g.flash - dt)
   g.pulse = Math.max(0, g.pulse - dt)
-  const k = (s: string) => Number(keys.has(s))
-  g.yaw += (k('KeyD') - k('KeyA')) * C.turn * dt
-  const input = k('KeyW') - k('KeyS'),
-    brake = k('Space')
-  const scale = g.repair > 0 ? 0.5 : 1,
-    max = (g.drive ? C.boost : C.speed) * scale,
-    min = -C.reverse * scale
-  const rate = (brake ? C.brake : input ? C.accel : C.drag) * dt
-  const desired = brake ? 0 : input > 0 ? max : input < 0 ? min : 0
-  g.speed = clamp(g.speed + clamp(desired - g.speed, -rate, rate), min, max)
-  const step = g.speed * dt
-  g.travel += step
-  move(g.p, step * Math.sin(g.yaw), -step * Math.cos(g.yaw), C.radius, g.enemy)
-  combat(g, dt, move)
+  drive(g, keys, dt)
+  combat(g, dt, moveEnemy)
   if (g.drive && distance(g.p, C.tower) <= C.finish) g.mode = 'won'
 }

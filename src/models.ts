@@ -1,3 +1,4 @@
+import { C } from './config.ts'
 import * as T from 'three'
 const steel = 0x293e46,
   dark = 0x152932,
@@ -82,30 +83,43 @@ export function fortress(scene: T.Scene, foe = false) {
     deck = group(root),
     base = group(deck),
     wheels: T.Group[] = []
-  const a = foe ? 10 : 6.45,
+  const belt = new T.InstancedMesh(
+    cube,
+    new T.MeshStandardMaterial({ color: steel }),
+    132,
+  )
+  if (!foe) {
+    deck.add(belt)
+    belt.castShadow = true
+    belt.frustumCulled = false
+  }
+  const a = foe ? 10 : C.gauge / 2,
     b = foe ? 8 : 11
   part(base, dark, 0, 2, 0, a * 2, 3, b * 1.82)
   for (const s of [-1, 1]) {
     part(base, dark, s * a, 2, 0, 3.6, 3.6, 2 * b)
-    for (let j = -b; j <= b; j += 0.85) {
-      for (const y of [0.24, 3.8]) part(base, steel, s * a, y, j, 4, 0.46, 0.72)
-    }
-    for (const z of [-b, b])
-      for (let i = -2; i <= 2; i++) {
-        const angle = i * 0.6
-        part(
-          base,
-          steel,
-          s * a,
-          2 + Math.sin(angle) * 1.8,
-          z + Math.sign(z) * 1.5 * Math.cos(angle),
-          4,
-          0.86,
-          0.4,
-        ).rotation.x = -Math.sign(z) * angle
+    if (foe) {
+      for (let j = -b; j <= b; j += 0.85) {
+        for (const y of [0.24, 3.8])
+          part(base, steel, s * a, y, j, 4, 0.46, 0.72)
       }
+      for (const z of [-b, b])
+        for (let i = -2; i <= 2; i++) {
+          const angle = i * 0.6
+          part(
+            base,
+            steel,
+            s * a,
+            2 + Math.sin(angle) * 1.8,
+            z + Math.sign(z) * 1.5 * Math.cos(angle),
+            4,
+            0.86,
+            0.4,
+          ).rotation.x = -Math.sign(z) * angle
+        }
+    }
     for (let j = -b + 1; j <= b; j += 3.25) {
-      const wheel = group(root, s * (a + 1.88), 1.9, j)
+      const wheel = group(deck, s * (a + 1.88), 1.9, j)
       wheels.push(wheel)
       for (const [r, c, x] of [
         [3.35, dark, 0],
@@ -268,7 +282,7 @@ export function fortress(scene: T.Scene, foe = false) {
       part(shield, -0x55ffff, 0, 2, i * 1.5, 3.2, 0.55, 0.45)
   }
   batch(base)
-  return { root, deck, rotor, turret, wheels, drive, shield }
+  return { root, deck, rotor, turret, wheels, belt, drive, shield }
 }
 export function prop(g: T.Group, kind: string, r: number) {
   if (kind === 'bus') {

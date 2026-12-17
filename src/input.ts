@@ -6,10 +6,22 @@ export function input(
   resetTime: () => void,
 ) {
   const keys = new Set<string>()
-  const view = { angle: 0, pitch: 0, zoom: C.zoom, drag: false }
+  const initial = {
+    delay: 0,
+    distance: C.zoom,
+    follow: 0,
+    lift: 0,
+    focus: 0,
+    angle: 0,
+    pitch: 0,
+    zoom: C.zoom,
+    drag: false,
+  }
+  const view = { ...initial }
   const clear = () => {
     keys.clear()
     view.drag = false
+    view.delay = C.returnDelay
     resetTime()
   }
   window.addEventListener('blur', clear)
@@ -33,16 +45,23 @@ export function input(
     if (e.repeat || keys.has(e.code)) return
     keys.add(e.code)
     act(e.code)
+    if (g.mode !== 'drive') view.drag = false
   })
   window.addEventListener('keyup', (e) => keys.delete(e.code))
   window.addEventListener('contextmenu', (e) => e.preventDefault())
   window.addEventListener('mousedown', (e) => {
     if (e.button === 2 && g.mode === 'drive') view.drag = true
   })
-  window.addEventListener('mouseup', () => (view.drag = false))
+  const release = () => {
+    if (view.drag) view.delay = C.returnDelay
+    view.drag = false
+  }
+  window.addEventListener('mouseup', release)
+  document.addEventListener('mouseleave', release)
   window.addEventListener('mousemove', (e) => {
     if (view.drag && g.mode === 'drive') {
       view.angle -= e.movementX * 0.005
+      view.angle = Math.atan2(Math.sin(view.angle), Math.cos(view.angle))
       view.pitch = clamp(view.pitch + e.movementY * 0.004, -0.27, 0.72)
     }
   })
@@ -60,7 +79,7 @@ export function input(
     view,
     reset() {
       clear()
-      Object.assign(view, { angle: 0, pitch: 0, zoom: C.zoom })
+      Object.assign(view, initial)
     },
   }
 }

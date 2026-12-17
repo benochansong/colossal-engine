@@ -12,7 +12,16 @@ export const C = {
   turn: (55 * Math.PI) / 180,
   accel: 3,
   drag: 2,
-  brake: 12,
+  brake: 8,
+  reverseAccel: 2,
+  counter: 5,
+  spinUp: 0.2,
+  spinDown: 0.15,
+  gauge: 12.9,
+  halfWidth: 8.5,
+  halfLength: 12.5,
+  tilt: Math.PI / 90,
+  marks: 480,
   step: 1 / 60,
   hp: 100,
   enemyHp: 200,
@@ -43,8 +52,10 @@ export const C = {
   heal: 15,
   duration: 2,
   zoomMin: 28,
-  zoomMax: 78,
-  zoom: 45,
+  zoomMax: 65,
+  zoom: 40,
+  pitch: (28 * Math.PI) / 180,
+  returnDelay: 1,
   dust: 140,
   maxShots: 5,
 }
@@ -52,19 +63,18 @@ export type Point = { x: number; z: number }
 export const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.z - b.z)
 export const clamp = (n: number, l: number, h: number) =>
   Math.max(l, Math.min(n, h))
+export const piers = [28, 58].map((x) => ({ x, z: 165, w: 2, l: 17.5, h: 22 }))
 export const obstacles = [
   { x: 0, z: -225, r: 10, kind: 'tower' },
   ...[
-    [-35, 118],
-    [36, 108],
+    [-70, 115],
+    [80, 100],
     [-62, -95],
     [96, 155],
     [-85, 212],
     [142, -131],
   ].map(([x, z]) => ({ x, z, r: 8, kind: 'bus' })),
   ...[
-    [-25, 174],
-    [27, 155],
     [-28, 60],
     [29, -155],
     [-34, -190],
@@ -78,8 +88,6 @@ export const obstacles = [
     kind: 'rock',
   })),
   ...[
-    [-50, 145],
-    [56, 132],
     [-64, 52],
     [86, -181],
     [-48, -147],

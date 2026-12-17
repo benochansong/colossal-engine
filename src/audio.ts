@@ -1,5 +1,8 @@
 export function audio() {
-  let ctx: AudioContext | undefined, master: GainNode, motor: OscillatorNode
+  let ctx: AudioContext | undefined,
+    master: GainNode,
+    motor: OscillatorNode,
+    volume: GainNode
   return {
     start() {
       if (!window.AudioContext) return
@@ -9,17 +12,22 @@ export function audio() {
         master.connect(ctx.destination)
         motor = ctx.createOscillator()
         motor.type = 'triangle'
-        const gain = ctx.createGain()
+        const gain = (volume = ctx.createGain())
         gain.gain.value = 0.11
         motor.connect(gain).connect(master)
         motor.start()
       }
+      motor.frequency.cancelScheduledValues(ctx.currentTime)
+      motor.frequency.value = 42
+      volume.gain.cancelScheduledValues(ctx.currentTime)
+      volume.gain.value = 0.06
       void ctx.resume()
     },
     update(on: boolean, speed: number, cue: string) {
       if (!ctx) return
       const t = ctx.currentTime
       master.gain.setTargetAtTime(on ? 1 : 0, t, 0.025)
+      volume.gain.setTargetAtTime(0.06 + speed * 0.006, t, 0.09)
       motor.frequency.setTargetAtTime(42 + Math.abs(speed) * 4, t, 0.06)
       if (!cue || !on) return
       const osc = ctx.createOscillator(),

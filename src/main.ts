@@ -1,5 +1,6 @@
 import './style.css'
 import { C } from './config.ts'
+import { fixedClock } from './motion.ts'
 import { fresh } from './state.ts'
 import { tick, action } from './mission.ts'
 import { renderer } from './render.ts'
@@ -19,14 +20,13 @@ function boot() {
       '3D 화면을 시작할 수 없습니다. WebGL 2를 지원하는 브라우저에서 하드웨어 가속을 켜고 다시 시도하세요.'
     return
   }
-  let last = 0,
-    acc = 0
+  let last = 0
   const control = input(
     g,
     (key) => action(g, key),
     () => {
       last = 0
-      acc = 0
+      clock.reset()
     },
   )
   const hud = ui(g, () => {
@@ -35,23 +35,31 @@ function boot() {
     control.reset()
     sound.start()
   })
+  const clock = fixedClock(() => tick(g, control.keys, C.step))
   function advance(dt: number) {
-    acc += dt
-    while (acc >= C.step) {
-      tick(g, control.keys, C.step)
-      acc -= C.step
+    while (dt > 0.1) {
+      clock.advance(0.1)
+      dt -= 0.1
     }
+    clock.advance(dt)
   }
   // Development-only deterministic clock for browser integration tests.
   const testing = import.meta.env.DEV && location.search === '?test'
-  if (testing) Object.assign(window, { simulation: { g, advance } })
+  if (testing)
+    Object.assign(window, {
+      simulation: { g, advance, view: control.view, camera: scene.camera },
+    })
   function frame(now: number) {
     const dt = last ? Math.min(0.1, (now - last) / 1000) : 0
     last = now
-    if (!testing && !document.hidden) advance(dt)
+    if (!testing && !document.hidden) clock.advance(dt)
     scene.draw(g, control, dt, hud.prefs.hover || g.choice, hud.prefs.shake)
     hud.update(scene.marker)
-    sound.update(hud.prefs.sound && g.mode === 'drive', g.speed, g.cue)
+    sound.update(
+      hud.prefs.sound && g.mode === 'drive',
+      Math.abs(g.actual) + Math.abs(g.turnRate) * 4,
+      g.cue,
+    )
     g.cue = ''
     requestAnimationFrame(frame)
   }

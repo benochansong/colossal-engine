@@ -1,5 +1,6 @@
 import * as T from 'three'
-import { C, obstacles } from './config.ts'
+import { height } from './motion.ts'
+import { C, obstacles, piers } from './config.ts'
 import { part, group, prop, batch, ring } from './models.ts'
 export function world(scene: T.Scene) {
   let seed = 1234
@@ -56,13 +57,47 @@ export function world(scene: T.Scene) {
   tex.colorSpace = T.SRGBColorSpace
   tex.anisotropy = 8
   const floor = new T.Mesh(
-    new T.PlaneGeometry(1800, 1800),
+    new T.PlaneGeometry(1800, 1800, 120, 120),
     new T.MeshStandardMaterial({ map: tex }),
   )
+  // Concentrate one-metre grid samples around the salt mound.
+  const { position, uv } = floor.geometry.attributes
+  for (let i = 0; i < position.count; i++) {
+    const edge = (t: number, offset: number) =>
+      Math.abs(t) >= 60 ? Math.sign(t) * 900 : t + offset
+    const x = edge(position.getX(i) / 15, -40),
+      z = edge(-position.getY(i) / 15, 178)
+    position.setXYZ(i, x, -z, height(x, z))
+    uv.setXY(i, 0.5 + x / 1800, 0.5 - z / 1800)
+  }
+  floor.geometry.computeVertexNormals()
   floor.rotation.x = -Math.PI / 2
   floor.receiveShadow = true
   scene.add(floor)
   const land = group(scene)
+  for (const o of piers) {
+    part(land, 0x97887b, o.x, 7, o.z, 3.85, 14, 35)
+    for (const offset of [-14, 0, 14]) {
+      part(land, 0xc9b199, o.x, 9.6, o.z + offset, 4, 19.2, 6)
+      part(land, 0x3b4547, o.x, 20, o.z + offset, 4.05, 2, 6.05)
+      for (const h of [4, 6, 16])
+        part(land, 0xd65a2c, o.x, h, o.z + offset, 4.1, 1, 6.1)
+      for (const x of [-1, 1])
+        part(land, 0x473532, o.x + x, 21, o.z + offset, 0.23, 2, 0.23)
+    }
+  }
+  for (const x of [-51, -29])
+    for (let z = 148; z < 210; z += 3)
+      part(
+        land,
+        0xea853e,
+        x,
+        height(x, z) + 0.065,
+        z,
+        0.45,
+        0.09,
+        2,
+      ).rotation.x = (height(x, z - 1) - height(x, z + 1)) / 2
   for (const o of obstacles) {
     const g = group(scene, o.x, 0, o.z)
     prop(g, o.kind, o.r)
@@ -186,7 +221,7 @@ export function world(scene: T.Scene) {
           z = 11 + t * 14
         obj.position.set(
           p.x + x * Math.cos(yaw) - z * Math.sin(yaw),
-          1 + t * 3,
+          p.y + 1 + t * 3,
           p.z + z * Math.cos(yaw) + x * Math.sin(yaw),
         )
         obj.scale.setScalar(Math.sin(t * Math.PI) * Math.abs(speed) * 0.27)
