@@ -1,0 +1,43 @@
+import { C, type Point } from './config.ts'
+export type Side = -1 | 0 | 1
+export type Mode = 'title' | 'drive' | 'build' | 'pause' | 'won' | 'lost'
+export function fresh() {
+  return {
+    mode: 'title' as Mode,
+    p: { ...C.start },
+    enemy: { ...C.enemy },
+    yaw: 0,
+    speed: 0,
+    travel: 0,
+    hp: C.hp,
+    armor: C.enemyHp,
+    scrap: 0,
+    salvaged: false,
+    side: 0 as Side,
+    choice: 0 as Side,
+    engaged: false,
+    drive: false,
+    repair: 0,
+    repairs: 0,
+    blocks: 0,
+    time: 0,
+    wave: C.period,
+    gun: 0,
+    shots: [] as Point[],
+    pulse: 0,
+    flash: 0,
+    message: '',
+    notice: 0,
+    cue: '',
+  }
+}
+export type Game = ReturnType<typeof fresh>
+export function tell(g: Game, message: string, cue = '') {
+  g.message = message
+  g.notice = 2
+  g.cue = cue
+}
+export const power = (g: Game) => C.turret + (g.side ? C.shield : 0)
+export const fighting = (g: Game) => g.engaged && g.armor > 0
+export const sideName = (s: Side) =>
+  s === 1 ? '우현' : s === -1 ? '좌현' : '미장착'

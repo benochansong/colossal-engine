@@ -1,0 +1,43 @@
+export function audio() {
+  let ctx: AudioContext | undefined, master: GainNode, motor: OscillatorNode
+  return {
+    start() {
+      if (!window.AudioContext) return
+      if (!ctx) {
+        ctx = new AudioContext()
+        master = ctx.createGain()
+        master.connect(ctx.destination)
+        motor = ctx.createOscillator()
+        motor.type = 'triangle'
+        const gain = ctx.createGain()
+        gain.gain.value = 0.11
+        motor.connect(gain).connect(master)
+        motor.start()
+      }
+      void ctx.resume()
+    },
+    update(on: boolean, speed: number, cue: string) {
+      if (!ctx) return
+      const t = ctx.currentTime
+      master.gain.setTargetAtTime(on ? 1 : 0, t, 0.025)
+      motor.frequency.setTargetAtTime(42 + Math.abs(speed) * 4, t, 0.06)
+      if (!cue || !on) return
+      const osc = ctx.createOscillator(),
+        gain = ctx.createGain()
+      osc.type = cue === 'hit' ? 'sawtooth' : 'sine'
+      osc.frequency.setValueAtTime(
+        cue === 'collect' ? 440 : cue === 'block' ? 780 : 140,
+        t,
+      )
+      osc.frequency.exponentialRampToValueAtTime(
+        cue === 'collect' ? 880 : cue === 'block' ? 350 : 42,
+        t + 0.25,
+      )
+      gain.gain.setValueAtTime(0.14, t)
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.35)
+      osc.connect(gain).connect(master)
+      osc.start()
+      osc.stop(t + 0.36)
+    },
+  }
+}

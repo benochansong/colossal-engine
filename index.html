@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <link rel="icon" href="data:," />
+    <title>COLOSSAL ENGINE — 움직이는 요새</title>
+  </head>
+  <body>
+    <canvas></canvas>
+    <main id="title">
+      <section>
+        <div class="tag"><i></i> 움직이는 요새</div>
+        <h1>COLOSSAL<br />ENGINE<span>.</span></h1>
+        <p>톱니의 구동기를 회수해 집수탑으로 귀환하세요.</p>
+        <button id="start">첫 출격 <b>→</b></button>
+      </section>
+    </main>
+    <main id="drive" hidden>
+      <div class="box left">
+        <strong>새벽호 <small id="hp"></small></strong
+        ><meter id="core" max="100"></meter>
+        <div id="power"></div>
+      </div>
+      <div class="box right">
+        <small>01　소금길의 통행료</small><strong id="task"></strong>
+        <div id="scrap"></div>
+      </div>
+      <div id="enemy" class="box center"></div>
+      <div id="alert" class="center"></div>
+      <div id="marker"><b>↑</b><span></span></div>
+      <div id="notice" class="center"></div>
+      <div id="controls" class="center"></div>
+    </main>
+    <main id="build" hidden>
+      <div id="grid">
+        <div></div>
+        <div>자동 포탑</div>
+        <div></div>
+        <button id="port">좌현</button>
+        <div>코어</div>
+        <button id="star">우현</button>
+        <div></div>
+        <div>발전기</div>
+        <div></div>
+      </div>
+      <section class="box">
+        <small>새벽호　 /　갑판 조립</small>
+        <h2>측면 방어막</h2>
+        <p>
+          장착한 쪽을 톱니로 향하세요.<br />교전 전에는 무료로 옮길 수 있습니다.
+        </p>
+        <strong id="preview"></strong>
+        <p id="cost"></p>
+        <div id="reason"></div>
+        <button id="install">설치 확정</button
+        ><button class="sub" id="cancel">취소　Esc</button>
+      </section>
+    </main>
+    <main id="pause" hidden class="overlay">
+      <section class="box">
+        <h2>일시정지</h2>
+        <p>우클릭 드래그로 둘러보기 · 휠로 줌</p>
+        <button id="sound" class="sub"></button
+        ><button id="shake" class="sub"></button
+        ><button id="resume">계속 운전　Esc</button>
+      </section>
+    </main>
+    <main id="end" hidden class="overlay">
+      <section class="box">
+        <small>01　소금길의 통행료</small>
+        <h2 id="result"></h2>
+        <p id="stats"></p>
+        <button id="restart">다시 출격　→</button>
+      </section>
+    </main>
+    <script type="module" src="./src/main.ts"></script>
+  </body>
+</html>
