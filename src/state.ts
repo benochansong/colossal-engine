@@ -3,7 +3,9 @@ import { C, type Point } from './config.ts'
 export type Side = -1 | 0 | 1
 export type Mode =
   'preview' | 'title' | 'drive' | 'build' | 'pause' | 'won' | 'lost'
+import { createPower } from './power.ts'
 export function fresh() {
+  const deck = initial()
   return {
     mode: 'title' as Mode,
     p: { ...C.start },
@@ -25,7 +27,8 @@ export function fresh() {
     scrap: 0,
     salvaged: false,
     side: 0 as Side,
-    deck: initial(),
+    deck,
+    bus: createPower(deck),
     editor: undefined as Editor | undefined,
     practice: false,
     engaged: false,

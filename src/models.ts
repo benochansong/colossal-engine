@@ -263,7 +263,8 @@ export function fortress(scene: T.Scene, foe = false) {
     for (let i = -3; i <= 3; i++) {
       part(engine, dark, i, 8.25, 7.7, 0.67, 0.15, 4)
       part(engine, steel, i, 6.25, 10.5, 0.72, 2.5, 0.25)
-      part(engine, -0xffaf4a, i, 6.25, 10.66, 0.22, 1.8, 0.06)
+      part(generator, -0x77ffcf, i, 6.25, 2.66, 0.27, 1.8, 0.08).name = 'output'
+      part(generator, -0x77ffcf, i, 8.36, -0.3, 0.28, 0.12, 2.7).name = 'output'
     }
     for (const x of [-3.5, 3.5])
       part(engine, orange, x, 6, 10.7, 0.45, 3.5, 0.65)

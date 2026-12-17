@@ -1,3 +1,4 @@
+import { openDeck } from '../src/assembly.ts'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { fresh } from '../src/state.ts'
@@ -109,7 +110,10 @@ test('조기 귀환 차단, 구동기 단일 회수', () => {
   assert.equal(g.mode, 'won')
 })
 test('첫 충격과 발사 간격, 사거리 이탈', () => {
-  const g = { ...make(), side: 1, enemy: { x: 60, z: 220 } }
+  const g = { ...make(), salvaged: true, scrap: 30, enemy: { x: 60, z: 220 } }
+  openDeck(g)
+  choose(g.editor, 'C2')
+  apply(g)
   run(g, 239)
   assert.equal(g.hp, 100)
   assert.equal(g.armor, 180)

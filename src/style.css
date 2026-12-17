@@ -431,3 +431,166 @@ button:disabled {
 #home {
   margin-top: 0.7em;
 }
+.powerRead {
+  display: block;
+  background: transparent;
+  color: white;
+  text-align: left;
+  width: 100%;
+  padding: 0.2em 0 0;
+  line-height: 1.65;
+}
+.powerRead:hover,
+.powerRead:focus-visible {
+  background: #26515b;
+}
+.powerRead b {
+  display: block;
+  color: var(--aqua);
+}
+.powerRead.low b,
+#panel .idle span {
+  color: var(--gold);
+}
+.powerRead i {
+  width: 100%;
+  height: 0.28em;
+  margin: 0.28em 0;
+  background: linear-gradient(
+    90deg,
+    var(--aqua) var(--load),
+    #47636d var(--load)
+  );
+  transform: none;
+}
+.low i {
+  background: linear-gradient(
+    90deg,
+    var(--gold) var(--load),
+    #47636d var(--load)
+  );
+}
+.powerRead span,
+.powerRead em {
+  font-size: 0.88em;
+  font-style: normal;
+}
+.powerRead em {
+  float: right;
+  color: var(--gold);
+  padding-left: 1em;
+}
+#drive .left,
+#preview .left,
+#energy {
+  font-size: min(1.12vw, 2vh);
+}
+#drive .left,
+#preview .left {
+  width: 23em;
+}
+#panel,
+#fault,
+#offline,
+#powerToast {
+  position: fixed;
+  z-index: 3;
+}
+#panel {
+  line-height: 1.35;
+  left: 2vw;
+  top: 28vh;
+  width: 26em;
+  font-size: 0.94em;
+  padding: 0.8em 1.1em;
+  max-height: 58vh;
+  overflow: auto;
+  border-color: var(--aqua);
+  background: #102933fa;
+}
+#panel header,
+.unit,
+.switches {
+  display: flex;
+  align-items: center;
+  gap: 0.45em;
+}
+#panel header,
+.unit {
+  justify-content: space-between;
+}
+#panel button {
+  width: auto;
+  margin: 0;
+  white-space: nowrap;
+  font-size: 0.94em;
+  padding: 0.35em 0.62em;
+  background: #35535f;
+  color: white;
+}
+#panel button:hover,
+#panel button:focus-visible {
+  background: #fff4dc;
+  color: var(--ink);
+}
+#panel button.chosen {
+  background: var(--aqua);
+  color: var(--ink);
+}
+#panel #hidePower {
+  background: transparent;
+  color: var(--gold);
+}
+.switches {
+  margin: 0.36em 0;
+}
+.switches button {
+  flex: 1;
+}
+.unit {
+  white-space: nowrap;
+  padding: 0.25em 0;
+  border-top: 1px solid #47636d;
+}
+.unit span {
+  margin-left: auto;
+  color: var(--aqua);
+  font-weight: 700;
+}
+#prediction,
+#live {
+  font-size: 0.91em;
+  color: #dfebee;
+}
+#prediction {
+  color: var(--gold);
+  margin: 0.5em 0;
+}
+#panel #resetPower {
+  width: 100%;
+  margin-top: 0.3em;
+}
+#fault,
+#offline,
+#powerToast {
+  right: 2vw;
+  white-space: pre-line;
+  background: #102933f5;
+  font-weight: 750;
+  padding: 0.7em 1em;
+}
+#fault {
+  top: 21vh;
+  color: var(--gold);
+  text-align: right;
+}
+#offline {
+  bottom: 14vh;
+  color: var(--gold);
+  max-width: 27vw;
+}
+#powerToast {
+  bottom: 24vh;
+  max-width: 24vw;
+  color: var(--aqua);
+}

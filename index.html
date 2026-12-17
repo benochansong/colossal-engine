@@ -23,7 +23,7 @@
       <div class="box left">
         <strong>새벽호 <small id="hp"></small></strong
         ><meter id="core" max="100"></meter>
-        <div id="power"></div>
+        <button id="power" class="powerRead"></button>
       </div>
       <div class="box right">
         <small>01　소금길의 통행료</small><strong id="task"></strong>
@@ -39,6 +39,7 @@
       <div class="box left">
         <small>새벽호　 /　자유 설계</small><strong>설계 미리보기</strong>
         <div id="summary"></div>
+        <button id="previewPower" class="powerRead"></button>
       </div>
       <div class="box right">
         제목으로 나가면 설계가 초기화됩니다.<br /><button id="home" class="sub">
@@ -99,6 +100,26 @@
         <button id="restart">다시 출격　→</button>
       </section>
     </main>
+    <aside id="energy" hidden>
+      <div id="fault" class="box" hidden></div>
+      <div id="offline" hidden></div>
+      <div id="powerToast" hidden></div>
+      <section id="panel" class="box" hidden>
+        <header>
+          <strong>전력 관리</strong
+          ><button id="hidePower" aria-label="전력 관리 닫기">✕</button>
+        </header>
+        <div id="live"></div>
+        <div class="switches">
+          <button id="defend">방어 우선</button
+          ><button id="attack">공격 우선</button
+          ><button id="all">모두 켜기</button>
+        </div>
+        <div id="units"></div>
+        <div id="prediction"></div>
+        <button id="resetPower">시험 초기화</button>
+      </section>
+    </aside>
     <script type="module" src="./src/main.ts"></script>
   </body>
 </html>

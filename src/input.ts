@@ -46,6 +46,8 @@ export function input(
         'KeyD',
         'Space',
         'KeyB',
+        'KeyP',
+        'KeyQ',
         'KeyE',
         'KeyR',
         'Escape',
@@ -64,6 +66,7 @@ export function input(
   window.addEventListener('keyup', (e) => keys.delete(e.code))
   window.addEventListener('contextmenu', (e) => e.preventDefault())
   window.addEventListener('mousedown', (e) => {
+    if ((e.target as HTMLElement)?.closest?.('button, #panel')) return
     if (e.button === 2 && (g.mode === 'drive' || g.mode === 'preview'))
       view.drag = true
   })
@@ -83,6 +86,7 @@ export function input(
   window.addEventListener(
     'wheel',
     (e) => {
+      if ((e.target as HTMLElement)?.closest?.('#panel')) return
       e.preventDefault()
       if (g.mode === 'drive' || g.mode === 'preview')
         view.zoom = clamp(view.zoom + e.deltaY * 0.035, C.zoomMin, C.zoomMax)

@@ -23,22 +23,38 @@ export function audio() {
       volume.gain.value = 0.06
       void ctx.resume()
     },
-    update(on: boolean, speed: number, cue: string) {
+    update(on: boolean, speed: number, cue: string, preview: boolean) {
       if (!ctx) return
       const t = ctx.currentTime
       master.gain.setTargetAtTime(on ? 1 : 0, t, 0.025)
-      volume.gain.setTargetAtTime(0.06 + speed * 0.006, t, 0.09)
+      volume.gain.setTargetAtTime(preview ? 0 : 0.06 + speed * 0.006, t, 0.09)
       motor.frequency.setTargetAtTime(42 + Math.abs(speed) * 4, t, 0.06)
       if (!cue || !on) return
       const osc = ctx.createOscillator(),
         gain = ctx.createGain()
       osc.type = cue === 'hit' ? 'sawtooth' : 'sine'
       osc.frequency.setValueAtTime(
-        cue === 'collect' ? 440 : cue === 'block' ? 780 : 140,
+        cue === 'drop'
+          ? 540
+          : cue === 'restore'
+            ? 260
+            : cue === 'collect'
+              ? 440
+              : cue === 'block'
+                ? 780
+                : 140,
         t,
       )
       osc.frequency.exponentialRampToValueAtTime(
-        cue === 'collect' ? 880 : cue === 'block' ? 350 : 42,
+        cue === 'drop'
+          ? 130
+          : cue === 'restore'
+            ? 720
+            : cue === 'collect'
+              ? 880
+              : cue === 'block'
+                ? 350
+                : 42,
         t + 0.25,
       )
       gain.gain.setValueAtTime(0.14, t)

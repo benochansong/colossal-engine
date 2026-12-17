@@ -1,3 +1,4 @@
+import { online } from './power.ts'
 import { tracks } from './tracks.ts'
 import { follow } from './camera.ts'
 import { contact, height } from './motion.ts'
@@ -98,11 +99,12 @@ export function renderer(canvas: HTMLCanvasElement) {
     animateTracks(g, ship.belt, ship.wheels)
     ship.drive.visible = g.drive
     const side = layout(g)
-    arc.visible = !!side
+    arc.visible = !!side && (build || online(g, 'shield'))
     arc.rotation.y = (side * Math.PI) / 2
     const bearing = Math.atan2(g.enemy.x - g.p.x, g.p.z - g.enemy.z)
     ship.turret.rotation.y =
       fighting(g) &&
+      online(g, 'turret') &&
       Math.hypot(g.enemy.x - g.p.x, g.enemy.z - g.p.z) <= C.shotRange
         ? g.yaw - bearing
         : 0

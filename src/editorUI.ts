@@ -75,8 +75,7 @@ export function editorUI(g: Game) {
   }
   return () => {
     if (!g.editor) {
-      const t = totals(g.deck)
-      label('summary', '고철 ' + g.scrap + '　전력 ' + t.use + ' / ' + t.supply)
+      label('summary', '고철 ' + g.scrap)
       return
     }
     const e = g.editor,

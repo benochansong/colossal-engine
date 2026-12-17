@@ -1,3 +1,5 @@
+import { openDeck, apply } from '../src/assembly.ts'
+import { choose } from '../src/deck.ts'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { PerspectiveCamera, Vector3 } from 'three'
@@ -112,7 +114,11 @@ test('둔덕과 카메라 독립 방어 판정, 충격 주기', () => {
   for (const side of [-1, 1]) {
     const g = game()
     g.enemy = { x: 60, z: 220 }
-    g.side = side
+    g.salvaged = true
+    g.scrap = 30
+    openDeck(g)
+    choose(g.editor, side === 1 ? 'C2' : 'A2')
+    apply(g)
     const go = (n) => {
       for (let i = 0; i < n; i++) tick(g, new Set(), C.step)
     }

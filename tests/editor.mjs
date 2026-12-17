@@ -59,7 +59,57 @@ try {
     await frame()
     await p.screenshot({ path: 'dist/design' + width + '.jpg', quality: 90 })
     await p.mouse.up({ button: 'right' })
+    await click('previewPower')
+    const check = async (used, supply) => {
+      await frame()
+      const g = await state()
+      assert.deepEqual(
+        [g.bus.grid.used, g.bus.grid.supply, g.scrap],
+        [used, supply, 25],
+      )
+    }
+    const capture = async (name) => {
+      await p.mouse.move(width / 2, 300)
+      await frame()
+      await p.screenshot({ path: 'dist/' + name + width + '.jpg', quality: 90 })
+    }
+    await check(9, 12)
+    assert.ok(
+      await p
+        .locator('#panel')
+        .evaluate(
+          (el) =>
+            el.scrollHeight <= el.clientHeight &&
+            el.scrollWidth <= el.clientWidth,
+        ),
+    )
+    await capture('normal')
+    await p.hover('#test-A3-0')
+    assert.match(await p.innerText('#prediction'), /C1.*정지/)
+    await click('test-A3-0')
+    await check(6, 6)
+    await capture('shortage')
+    await key('q')
+    await frame()
+    assert.equal(
+      (await state()).bus.grid.consumers.find((c) => c.cell === 'A2').status,
+      '전력 대기',
+    )
+    await click('test-B3-0')
+    await check(0, 0)
+    await capture('blackout')
+    await click('test-A3-6')
+    await check(6, 6)
+    await click('test-B3-6')
+    await check(9, 12)
+    await click('switch-A2')
+    await check(6, 12)
+    await click('test-A3-3')
+    await check(6, 9)
+    await click('resetPower')
+    await check(9, 12)
     await key('b')
+    assert.equal((await state()).bus.panel, false)
     await click('A3')
     await click('remove')
     await frame()

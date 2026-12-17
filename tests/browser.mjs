@@ -86,12 +86,57 @@ try {
     )
     await p.click('#install')
     assert.equal((await read()).scrap, 10)
+    let observed = false
     await approach('enemy', 74)
-    for (let j = 0; j < 16; j++) {
+    for (let j = 0; j < 20; j++) {
       let g = await read()
       if (g.mode === 'lost' || !g.armor) break
       await steer('enemy', (side * Math.PI) / 2)
       await wait(3)
+      const bus = (await read()).bus
+      if (side && bus.reduced && !observed) {
+        observed = true
+        const hidden = await p.evaluate(() => {
+          const g = simulation.g
+          const before = [g.bus.reduced, g.wave, g.time, g.gun, g.bus.revision]
+          Object.defineProperty(document, 'hidden', {
+            configurable: true,
+            value: true,
+          })
+          document.dispatchEvent(new Event('visibilitychange'))
+          simulation.advance(15)
+          delete document.hidden
+          document.dispatchEvent(new Event('visibilitychange'))
+          return [
+            before,
+            [g.bus.reduced, g.wave, g.time, g.gun, g.bus.revision],
+          ]
+        })
+        assert.deepEqual(hidden[0], hidden[1])
+        assert.equal(bus.grid.used, 3)
+        assert.equal(bus.grid.supply, 3)
+        assert.equal(
+          bus.grid.consumers.find((c) => c.kind === 'shield').status,
+          '가동',
+        )
+        if (i === 1) {
+          await press('p')
+          await p.waitForSelector('#panel')
+          assert.equal(await p.locator('#resetPower').isVisible(), false)
+          await press('q')
+          const switched = await read()
+          assert.equal(
+            switched.bus.grid.consumers.find((c) => c.kind === 'shield').status,
+            '전력 대기',
+          )
+          await p.waitForFunction(() =>
+            document.querySelector('#power').innerText.includes('공격 우선'),
+          )
+          await p.screenshot({ path: 'dist/combat-power.jpg', quality: 90 })
+          await press('Escape')
+          assert.equal((await read()).mode, 'drive')
+        }
+      }
       if (side && j === 1) {
         await press('r')
         await wait(0.3)
@@ -108,6 +153,7 @@ try {
       console.log('loss')
       continue
     }
+    assert.ok(observed)
     assert.equal((await read()).armor, 0)
     await approach('enemy', 30)
     await press('e')

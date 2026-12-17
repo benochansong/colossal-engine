@@ -1,3 +1,4 @@
+import { manage } from './power.ts'
 import { drive, moveEnemy } from './motion.ts'
 import { C, distance, type Point } from './config.ts'
 import { fighting, tell, type Game } from './state.ts'
@@ -16,6 +17,18 @@ export function target(g: Game): [Point, string, number] {
 }
 export function action(g: Game, key: string) {
   if (g.mode === 'build') return editorKey(g, key)
+  if (g.mode === 'drive' || g.mode === 'preview') {
+    if (key === 'KeyP') {
+      g.bus.panel = !g.bus.panel
+      return
+    }
+    if (key === 'KeyQ')
+      return manage(g, g.bus.settings.attack ? 'defend' : 'attack')
+    if (key === 'Escape' && g.bus.panel) {
+      g.bus.panel = false
+      return
+    }
+  }
   if (key === 'KeyB') return openDeck(g)
   if (key === 'Escape') {
     if (g.mode === 'drive') g.mode = 'pause'

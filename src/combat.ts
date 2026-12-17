@@ -1,3 +1,4 @@
+import { online, updateFault, endFault, waveFired } from './power.ts'
 import { C, distance, type Point } from './config.ts'
 import { fighting, tell, type Game } from './state.ts'
 export function covered(g: Game) {
@@ -31,6 +32,7 @@ export function combat(
     tell(g, '교전 개시 · 장착한 측면을 톱니 쪽으로')
   }
   if (fighting(g)) {
+    updateFault(g, dt)
     const x = (p.x - e.x) / d,
       z = (p.z - e.z) / d
     const v = d > C.far ? C.chase : d < C.near ? -C.chase : 0
@@ -42,8 +44,14 @@ export function combat(
       p,
     )
     const range = distance(p, e)
-    g.gun = Math.max(0, g.gun - dt)
-    if (range <= C.shotRange && g.gun < 1e-8 && g.shots.length < C.maxShots) {
+    const active = online(g, 'turret')
+    if (active) g.gun = Math.max(0, g.gun - dt)
+    if (
+      active &&
+      range <= C.shotRange &&
+      g.gun < 1e-8 &&
+      g.shots.length < C.maxShots
+    ) {
       g.shots.push({
         x: p.x + 8 * Math.sin(g.yaw),
         z: p.z - 8 * Math.cos(g.yaw),
@@ -62,6 +70,7 @@ export function combat(
       return true
     })
     if (!g.armor) {
+      endFault(g)
       g.shots = []
       g.pulse = 0
       g.wave = C.period
@@ -71,7 +80,7 @@ export function combat(
       if (range <= C.waveRange) {
         g.pulse = 1
         g.flash = 0.32
-        if (covered(g)) {
+        if (online(g, 'shield') && covered(g)) {
           g.hp -= C.blocked
           g.blocks++
           tell(g, '방어 성공 · 12 흡수', 'block')
@@ -82,9 +91,11 @@ export function combat(
         if (g.hp <= 0) {
           g.hp = 0
           g.mode = 'lost'
+          g.bus.panel = false
           g.repair = 0
           return
         }
+        waveFired(g)
       } else tell(g, '범위 이탈 · 피해 없음')
     }
   }

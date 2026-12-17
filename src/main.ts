@@ -47,6 +47,7 @@ function boot() {
   )
   const clock = fixedClock(() => tick(g, control.keys, C.step))
   function advance(dt: number) {
+    if (document.hidden) return
     while (dt > 0.1) {
       clock.advance(0.1)
       dt -= 0.1
@@ -62,15 +63,17 @@ function boot() {
   function frame(now: number) {
     const dt = last ? Math.min(0.1, (now - last) / 1000) : 0
     last = now
-    if (!testing && !document.hidden) clock.advance(dt)
+    if (!testing) advance(dt)
     scene.draw(g, control, dt, hud.prefs.shake)
     hud.update(scene.marker)
     sound.update(
-      hud.prefs.sound && g.mode === 'drive',
+      hud.prefs.sound && (g.mode === 'drive' || g.mode === 'preview'),
       Math.abs(g.actual) + Math.abs(g.turnRate) * 4,
-      g.cue,
+      g.cue || g.bus.tone,
+      g.mode === 'preview',
     )
     g.cue = ''
+    g.bus.tone = ''
     requestAnimationFrame(frame)
   }
   requestAnimationFrame(frame)

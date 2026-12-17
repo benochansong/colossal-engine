@@ -1,3 +1,4 @@
+import { reconcile } from './power.ts'
 import { tell, type Game } from './state.ts'
 import { begin, clear, direction, evaluate, same, undo } from './deck.ts'
 export function openDeck(g: Game) {
@@ -6,6 +7,7 @@ export function openDeck(g: Game) {
     if (g.engaged) return tell(g, '교전 개시 후 조립 잠김')
     if (!g.salvaged) return tell(g, '폐차장에서 고철을 먼저 회수하세요')
   }
+  g.bus.panel = false
   g.editor = begin(g.deck, g.scrap, g.practice)
   g.mode = 'build'
   g.notice = 0
@@ -51,6 +53,7 @@ export function apply(g: Game) {
   g.deck = structuredClone(next.deck)
   g.scrap = next.scrap
   g.side = direction(g.deck)
+  reconcile(g, !!e.resetAt)
   close(g)
   if (!g.practice)
     tell(g, g.side ? '방어막 가동' : '방어막 철거 · 고철 환급', 'collect')

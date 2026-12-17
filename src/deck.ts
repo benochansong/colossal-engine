@@ -24,16 +24,58 @@ export function direction(deck: Deck) {
   const s = deck.find((i) => i.kind === 'shield')?.cell
   return s === 'A2' ? -1 : s === 'C2' ? 1 : 0
 }
-export function totals(deck: Deck) {
-  let use = 0,
-    supply = 0,
-    paid = 0
-  for (const p of deck) {
-    use += parts[p.kind].use
-    supply += parts[p.kind].supply
-    paid += p.paid
+export type Settings = {
+  attack: boolean
+  off: string[]
+  outputs: Record<string, number>
+}
+export const defaults = (): Settings => ({
+  attack: false,
+  off: [],
+  outputs: {},
+})
+export type Status = '가동' | '전력 대기' | '수동 꺼짐'
+export function allocate(deck: Deck, settings = defaults()) {
+  const { attack, off, outputs } = settings
+  const generators = deck
+    .filter((p) => parts[p.kind].supply)
+    .map((p) => ({ ...p, output: outputs[p.id] ?? parts[p.kind].supply }))
+  const supply = generators.reduce((sum, p) => sum + p.output, 0)
+  const rank = (p: Item) =>
+    p.kind === 'shield' ? (attack ? 2 : 0) : (p.paid ? 1 : 0) + (attack ? 0 : 1)
+  const order = (p: Item) => Number(p.id.split('-')[1]) || 0
+  let used = 0,
+    demand = 0
+  const consumers = deck
+    .filter((p) => parts[p.kind].use)
+    .sort(
+      (a, b) =>
+        rank(a) - rank(b) || order(a) - order(b) || a.id.localeCompare(b.id),
+    )
+    .map((p, i) => {
+      const requested = !off.includes(p.id),
+        cost = parts[p.kind].use
+      const status: Status = !requested
+        ? '수동 꺼짐'
+        : used + cost <= supply
+          ? '가동'
+          : '전력 대기'
+      if (requested) demand += cost
+      if (status === '가동') used += cost
+      return { ...p, requested, cost, status, priority: i + 1 }
+    })
+  return {
+    consumers,
+    generators,
+    supply,
+    demand,
+    used,
+    shortage: demand - used,
   }
-  return { use, supply, paid }
+}
+export function totals(deck: Deck) {
+  const { supply, demand } = allocate(deck)
+  return { supply, use: demand, paid: deck.reduce((sum, p) => sum + p.paid, 0) }
 }
 export type Operation = { kind: Kind; from?: string }
 export type Editor = {
@@ -41,6 +83,7 @@ export type Editor = {
   base: Deck
   balance: number
   draft: Deck
+  resetAt?: number
   history: Deck[]
   op?: Operation
   selected?: string
@@ -148,8 +191,12 @@ export function proposal(e: Editor, cell: string) {
       e,
       e.draft.map((p) => (p.cell === op.from ? { ...p, cell } : p)),
     )
-  let seq = 1
-  while ([...e.base, ...e.draft].some((p) => p.id === 'extra-' + seq)) seq++
+  const seq =
+    1 +
+    Math.max(
+      0,
+      ...[...e.base, ...e.draft].map((p) => Number(p.id.split('-')[1]) || 0),
+    )
   return evaluate(e, [
     ...e.draft,
     { id: 'extra-' + seq, cell, kind: op.kind, paid: parts[op.kind].cost },
@@ -213,11 +260,12 @@ export function undo(e: Editor) {
   if (prev) {
     clear(e)
     e.draft = prev
+    if (e.resetAt && e.history.length < e.resetAt) e.resetAt = undefined
   }
 }
 export function resetDraft(e: Editor) {
   if (e.free && e.dialog === 'reset') {
     clear(e)
-    record(e, evaluate(e, initial()))
+    if (record(e, evaluate(e, initial()))) e.resetAt = e.history.length
   }
 }

@@ -1,5 +1,7 @@
+import { powerUI } from './powerUI.ts'
+import { online } from './power.ts'
 import { C, distance, type Point } from './config.ts'
-import { sideName, fighting, power, type Game, fresh } from './state.ts'
+import { sideName, fighting, type Game, fresh } from './state.ts'
 import { target } from './mission.ts'
 import { editorUI } from './editorUI.ts'
 import { close } from './assembly.ts'
@@ -26,10 +28,12 @@ export function ui(
     Object.assign(g, fresh())
     reset()
   }
+  const updatePower = powerUI(g)
   const updateDeck = editorUI(g)
   function update(
     marker: (q: Point) => { top: number; left: number; angle: number },
   ) {
+    updatePower()
     for (const id of ['title', 'preview', 'drive', 'build', 'pause', 'end'])
       el(id).hidden =
         id !== (g.mode === 'lost' || g.mode === 'won' ? 'end' : g.mode)
@@ -69,15 +73,6 @@ export function ui(
       fight = fighting(g)
     label('hp', Math.ceil(g.hp) + ' / ' + C.hp)
     ;(el('core') as HTMLMeterElement).value = g.hp
-    label(
-      'power',
-      '전력 ' +
-        power(g) +
-        ' / ' +
-        C.power +
-        '　' +
-        (g.side ? sideName(g.side) + ' 방어막' : ''),
-    )
     label('task', name)
     label('scrap', '고철　' + g.scrap)
     el('enemy').hidden = !fight
@@ -88,10 +83,15 @@ export function ui(
         ' / ' +
         C.enemyHp +
         '　·　' +
-        (d <= C.shotRange ? '자동 사격' : '사거리 밖'),
+        (!online(g, 'turret')
+          ? '포탑 정지'
+          : d <= C.shotRange
+            ? '자동 사격'
+            : '사거리 밖'),
     )
     el('alert').hidden = !fight || g.wave > C.warning
-    const ok = covered(g)
+    const powered = online(g, 'shield'),
+      ok = powered && covered(g)
     el('alert').classList.toggle('danger', !ok && d <= C.waveRange)
     const delta =
       Math.atan2(g.enemy.x - g.p.x, g.p.z - g.enemy.z) -
@@ -105,17 +105,27 @@ export function ui(
         '초　' +
         (d > C.waveRange
           ? '범위 밖'
-          : ok
-            ? '◆ ' + sideName(g.side) + ' 방어 가능'
-            : '⚠ 방어 불가 · ' + turn + ' 선회'),
+          : !powered
+            ? '⚠ 방어막 정지'
+            : ok
+              ? '◆ ' + sideName(g.side) + ' 방어 가능'
+              : '⚠ 방어 불가 · ' + turn + ' 선회'),
     )
     const m = el('marker'),
       pos = marker(q)
     m.hidden = !r
-    m.style.left = pos.left + '%'
+    m.style.left = Math.max(g.bus.panel ? 34 : 0, pos.left) + '%'
     m.style.top =
-      Math.max(fight && g.wave <= C.warning ? 29 : 23, Math.min(77, pos.top)) +
-      '%'
+      Math.max(
+        pos.left < 30
+          ? 31
+          : pos.left > 70 && (g.bus.warning || g.bus.reduced)
+            ? 40
+            : fight && g.wave <= C.warning
+              ? 29
+              : 23,
+        Math.min(77, pos.top),
+      ) + '%'
     ;(m.firstElementChild as HTMLElement).style.transform =
       'rotate(' + pos.angle + 'rad)'
     m.lastElementChild!.textContent =
