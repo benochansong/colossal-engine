@@ -1470,3 +1470,40 @@ button:disabled {
 #build #cost {
   white-space: normal;
 }
+
+.option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.45em;
+  border-bottom: 1px solid #43606a;
+}
+.option input {
+  accent-color: #65edcd;
+}
+.option output {
+  display: inline-block;
+  width: 3.6em;
+  text-align: right;
+}
+.option select {
+  padding: 0.4em;
+  font: inherit;
+}
+#archive .option input {
+  margin: 0;
+  vertical-align: middle;
+}
+#alert,
+#marker {
+  text-shadow:
+    0 1px 3px #001316,
+    0 0 3px #001316;
+}
+#alert {
+  background-image: linear-gradient(
+    90deg,
+    #ffffff28 var(--charge),
+    transparent var(--charge)
+  );
+}

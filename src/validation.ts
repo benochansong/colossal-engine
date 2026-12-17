@@ -196,8 +196,9 @@ function validatePoint(s: PointSave) {
   }
   check(scrap === cargo.scrap && circuits === cargo.circuits)
 }
+import { defaults, volumes, type Channel } from './options.ts'
 export function validate(raw: unknown): Save {
-  const v = raw as Save
+  const v = structuredClone(raw) as Save
   if (v?.schemaVersion > 1)
     throw Error('더 최신 버전의 기록입니다. 덮어쓸 수 없습니다')
   shape(v, 'schemaVersion revision savedAt profile run')
@@ -208,12 +209,20 @@ export function validate(raw: unknown): Save {
   )
   const p = v.profile
   shape(p, 'settings unlocked first collector plans completed')
-  shape(p.settings, 'sound shake low garden')
+  const s = p.settings
+  for (const k of ['sound', 'shake', 'low', 'garden'] as const)
+    check(bool(s[k]))
+  check(Object.keys(s).every((k) => Object.hasOwn(defaults(), k)))
+  p.settings = Object.assign(defaults(), { quality: s.low ? 0 : 1 }, s)
+  shape(p.settings, Object.keys(defaults()).join(' '))
   check(
-    Object.values(p.settings).every(bool) &&
-      bool(p.collector) &&
-      (!p.settings.garden || p.collector),
+    int(p.settings.quality, 2) &&
+      p.settings.low === (p.settings.quality === 0) &&
+      bool(p.settings.reduce),
   )
+  for (const k of Object.keys(volumes) as Channel[])
+    check(int(p.settings[k], 100))
+  check(bool(p.collector) && (!p.settings.garden || p.collector))
   check(
     unique(p.unlocked) &&
       p.unlocked.length <= 3 &&
@@ -275,5 +284,5 @@ export function validate(raw: unknown): Save {
       ),
     )
   }
-  return structuredClone(v)
+  return v
 }

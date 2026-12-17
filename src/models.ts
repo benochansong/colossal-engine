@@ -32,7 +32,11 @@ export function part(
       c,
       c < 0
         ? new T.MeshBasicMaterial({ color: -c })
-        : new T.MeshStandardMaterial({ color: c, roughness: 0.78 }),
+        : new T.MeshStandardMaterial({
+            color: c,
+            roughness: c === steel ? 0.63 : c === brass ? 0.35 : 0.86,
+            metalness: c === steel ? 0.38 : c === brass ? 0.6 : 0.09,
+          }),
     )
   const m = new T.Mesh(geo, mats.get(c))
   m.position.set(x, y, z)
@@ -202,6 +206,54 @@ export function fortress(scene: T.Scene, foe = false) {
       part(tooth, orange, 0, 2, 7.8, 1.8, 1.4, 1.6)
     }
   } else {
+    const detailing = group(deck),
+      worn = group(deck),
+      rust = group(deck)
+    for (const s of [-1, 1]) {
+      for (let j = -10; j <= 10; j += 2) {
+        part(detailing, brass, s * 7.98, 4.45, j, 0.25, 0.25, 0.25)
+        part(worn, steel, s * 7.95, 4.85, j, 0.18, 0.12, 1.55)
+        part(rust, 0x9a4325, s * 7.98, 4.5, j + 0.84, 0.11, 0.85, 0.13)
+      }
+      for (let j = 0; j < 6; j++) {
+        part(
+          detailing,
+          dark,
+          s * 5.5,
+          4.7,
+          11.92,
+          0.94,
+          0.12,
+          0.18,
+        ).position.y -= j * 0.17
+        part(detailing, steel, s * 7.1, 4.85, 5 + j, 1.7, 0.12, 0.91)
+        part(detailing, ivory, s * 7.85, 5.39, 5 + j, 0.09, 1.15, 0.09)
+      }
+      part(detailing, ivory, s * 7.85, 6, 7.5, 0.14, 0.14, 5.4)
+      part(detailing, -0xffc562, s * 7.85, 6.13, 10, 0.23, 0.27, 0.23)
+      part(detailing, brass, s * 2.65, 7.35, 0, 0.24, 3.4, 0.24)
+      part(detailing, 0x884022, s * 1.34, 6.54, 0, 2.25, 0.88, 4.1)
+      for (let j = -2; j <= 2; j++)
+        for (const d of [-1, 1]) {
+          part(
+            detailing,
+            j % 2 ? 0x98ce46 : 0x458b36,
+            s * 1.34 + d * 0.4,
+            7.53,
+            j * 0.77,
+            0.94,
+            0.38,
+            0.64,
+          ).rotation.z = d * 0.56
+          part(detailing, 0x66962b, s * 1.34, 7.74, j * 0.77, 0.13, 1.94, 0.13)
+        }
+    }
+    for (const a of [detailing, worn, rust]) batch(a)
+    for (const m of worn.children)
+      if (m instanceof T.Mesh) {
+        m.material.metalness = 0.78
+        m.material.roughness = 0.31
+      }
     // Glasshouse with faceted copper ribs
     for (const [y, r, h, c] of [
       [5, 8.9, 1, steel],
@@ -209,10 +261,21 @@ export function fortress(scene: T.Scene, foe = false) {
       [7.3, 7.9, 3.2, 0x24bbbc],
       [8.85, 8.3, 0.32, ivory],
     ]) {
-      part(base, c, 0, y, 0, r, h, r, round)
+      if (y === 7.3) {
+        const pane = part(deck, c, 0, y, 0, r, h, r, round)
+        pane.material = new T.MeshStandardMaterial({
+          color: 0x58e5d6,
+          roughness: 0.25,
+          transparent: true,
+          opacity: 0.36,
+          depthWrite: false,
+        })
+        pane.renderOrder = 2
+        pane.castShadow = false
+      } else part(base, c, 0, y, 0, r, h, r, round)
     }
     const dome = part(
-      base,
+      deck,
       0x66e1d2,
       0,
       8.9,
@@ -222,15 +285,20 @@ export function fortress(scene: T.Scene, foe = false) {
       4,
       new T.SphereGeometry(1, 12, 5, 0, Math.PI * 2, 0, Math.PI / 2),
     )
+    dome.renderOrder = 2
+    dome.castShadow = false
     dome.material = new T.MeshPhysicalMaterial({
       color: 0x57e6d8,
+      transparent: true,
+      opacity: 0.47,
+      depthWrite: false,
       roughness: 0.17,
       flatShading: true,
       emissive: 0x12676c,
     })
     for (let i = 0; i < 12; i++) {
       const t = (i * Math.PI) / 6
-      part(base, steel, 4 * Math.sin(t), 7.25, 4 * Math.cos(t), 0.22, 3.4, 0.22)
+      part(base, ivory, 4 * Math.sin(t), 7.25, 4 * Math.cos(t), 0.22, 3.4, 0.22)
       const rib = part(
         base,
         brass,

@@ -20,7 +20,7 @@ export function radio() {
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) stop()
   })
-  return (g: Game, on: boolean) => {
+  return (g: Game, on: number) => {
     const n = g.north
     if (!('speechSynthesis' in window)) return
     if (
@@ -47,7 +47,7 @@ export function radio() {
     line.voice = voice
     line.rate = 0.89
     line.pitch = 0.7
-    line.volume = 0.62
+    line.volume = 0.62 * on
     speechSynthesis.speak(line)
     playing = true
   }

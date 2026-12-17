@@ -57,13 +57,7 @@ export function strike(g: Game, id: number) {
     g.hp -= C.blocked
     g.blocks++
     g.ai.success++
-    tell(
-      g,
-      g.training
-        ? (g.side < 0 ? '좌현' : '우현') + ' 방어 · 12 흡수'
-        : '방어 성공 · 12 흡수',
-      'block',
-    )
+    tell(g, (g.side < 0 ? '좌현' : '우현') + ' 방어 · 12 흡수', 'block')
   } else {
     g.ai.fail++
     g.hp -= C.hit

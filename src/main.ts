@@ -1,5 +1,5 @@
 import { radio } from './northUI.ts'
-import { wet } from './port.ts'
+import { signals } from './signals.ts'
 import './style.css'
 import { C } from './config.ts'
 import { fixedClock } from './motion.ts'
@@ -16,7 +16,20 @@ import { persistence } from './persistence.ts'
 async function boot() {
   const announce = radio(),
     g = fresh(),
-    sound = audio()
+    sound = audio(),
+    events = signals(),
+    stats = {
+      particles: 0,
+      voices: 0,
+      starts: 0,
+      alarms: 0,
+      hits: 0,
+      deaths: 0,
+      frames: 0,
+      ms: 0,
+      cpu: 0,
+      sim: 0,
+    }
   let scene: ReturnType<typeof renderer>
   try {
     scene = renderer(document.querySelector('canvas')!)
@@ -75,7 +88,9 @@ async function boot() {
     scene.prepareNorth,
   )
   const clock = fixedClock(() => {
+    const begin = performance.now()
     tick(g, control.keys, C.step)
+    stats.sim += performance.now() - begin
     saves.afterTick()
     if (g.mode === 'ending') control.keys.clear()
   })
@@ -88,11 +103,20 @@ async function boot() {
     clock.advance(dt)
   }
   // Development-only deterministic clock for browser integration tests.
-  const testing = import.meta.env.DEV && location.search === '?test'
+  const testing =
+    (import.meta.env.DEV || import.meta.env.MODE === 'benchmark') &&
+    location.search === '?test'
   await saves.ready
   if (testing)
     Object.assign(window, {
       simulation: {
+        prepare: scene.prepare,
+        prepareNorth: scene.prepareNorth,
+        mount,
+        prefs: hud.prefs,
+        fresh,
+        info: scene.info,
+        stats,
         vault: saves.vault,
         g,
         advance,
@@ -104,20 +128,27 @@ async function boot() {
     const dt = last ? Math.min(0.1, (now - last) / 1000) : 0
     last = now
     if (!testing) advance(dt)
-    scene.draw(g, control, dt, hud.prefs.shake, hud.prefs.low)
+    const submission = performance.now()
+    const e = events(g)
+    stats.frames++
+    stats.ms = now
+    stats.alarms += +e.alarm
+    stats.hits += +e.hit
+    stats.deaths += +e.death
+    stats.particles = scene.draw(g, control, dt, hud.prefs, e) ?? 0
+    document
+      .getElementById('alert')!
+      .style.setProperty('--charge', 100 * e.progress + '%')
+    stats.cpu = performance.now() - submission
     hud.update(scene.marker)
     saves.update()
-    announce(g, hud.prefs.sound)
-    sound.update(
-      hud.prefs.sound &&
-        g.cargo.panel !== 'manage' &&
-        (g.mode === 'drive' || g.mode === 'preview'),
-      Math.abs(g.actual) + Math.abs(g.turnRate) * 4,
-      g.cue || g.bus.tone || (g.landed ? (wet(g) ? 'splash' : 'step') : ''),
-      g.mode === 'preview',
-      g.kind,
-      g.foe,
+    announce(
+      g,
+      hud.prefs.sound ? (hud.prefs.master * hud.prefs.warning) / 10000 : 0,
     )
+    sound.update(g, hud.prefs, e)
+    stats.voices = sound.active
+    stats.starts = sound.starts
     g.landed = false
     g.cue = ''
     g.bus.tone = ''

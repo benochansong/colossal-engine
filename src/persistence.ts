@@ -183,16 +183,17 @@ export function persistence(
         else dialogs.storage()
       },
     )
-  for (const id of ['book', 'storage', 'free', 'duel'])
+  for (const id of ['book', 'storage', 'options', 'free', 'duel'])
     button(id).disabled = true
   const ready = v.open().then(() => {
     Object.assign(settings, v.data.profile.settings)
     garden.checked = settings.garden
-    for (const id of ['book', 'storage', 'free', 'duel', 'start'])
+    for (const id of ['book', 'storage', 'options', 'free', 'duel', 'start'])
       button(id).disabled = false
     update()
     if (v.locked) dialogs.storage()
   })
+  document.getElementById('archive')!.addEventListener('change', watch)
   document.addEventListener('click', watch)
   window.addEventListener('keydown', watch)
   function update() {

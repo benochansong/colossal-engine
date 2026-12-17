@@ -30,12 +30,8 @@ export function reason(g: Game) {
     return '정비소 25m 안에서 저장 가능'
   return ''
 }
-export const prefs = () => ({
-  sound: true,
-  shake: true,
-  low: false,
-  garden: false,
-})
+import { defaults as prefs } from './options.ts'
+export { prefs }
 export function profile() {
   return {
     settings: prefs(),

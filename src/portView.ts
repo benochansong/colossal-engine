@@ -39,6 +39,14 @@ export function portView(scene: T.Scene) {
   const root = group(scene),
     city = group(root)
   const sea = part(root, 0x206579, 0, -2, -125, 1800, 1, 1600)
+  const reflections = group(root)
+  for (const side of [-1, 1])
+    for (let i = 0; i < 14; i++) {
+      const z = -55 + i * 10
+      part(city, amber, side * 85, -0.8, z, 2, 3, 2)
+      part(city, rust, side * 85, 0.75, z, 0.8, 1, 0.8)
+      if (i % 4) part(city, steel, side * 85, 1, z, 1, 0.23, 8)
+    }
   const wetRoad = new T.MeshStandardMaterial({
     color: 0x409eb1,
     transparent: true,
@@ -53,9 +61,19 @@ export function portView(scene: T.Scene) {
     pool.material = wetRoad
     for (let i = -len / 2; i < len / 2; i += 9)
       for (const s of [-1, 1]) {
+        part(
+          reflections,
+          -0xffbd51,
+          x + 20 * s,
+          0.69,
+          z + i + 0.4,
+          0.29,
+          0.035,
+          2.3,
+        )
         part(city, amber, x + 21 * s, 2, z + i, 0.48, 5, 0.48)
         part(city, -amber, x + 21 * s, 4.4, z + i, 0.6, 0.8, 0.6)
-        part(city, 0xfff3be, x + 14 * s, 0.69, z + i, 0.4, 0.1, 5)
+        part(city, 0xfff3be, x + 14 * s, 0.12, z + i, 0.4, 0.1, 5)
       }
   }
   function pad(x: number, z: number, w: number, l: number) {
@@ -264,6 +282,10 @@ export function portView(scene: T.Scene) {
     for (const { a, p } of crates) a.visible = !g.collected.includes(p.id)
     boss.position.set(g.enemy.x, open ? -32 : g.armor ? 0 : -3, g.enemy.z)
     const warn = g.ai.phase === 'warn' || h.demo > 2
+    boss.traverse((m) => {
+      if (m instanceof T.Mesh && m.material.isMeshBasicMaterial)
+        m.visible = !!g.armor
+    })
     valve.rotation.z = warn ? t * 4 : g.armor ? t * 0.5 : 0
     band.visible = h.demo > 0 || warn || g.ai.phase === 'recover'
     band.position.set(h.demo ? 0 : h.band, 0, -216)
@@ -275,8 +297,10 @@ export function portView(scene: T.Scene) {
     surge.scale.y = 0.65 + 0.2 * Math.sin(t * 13)
     core.visible = g.engaged && !!g.armor
     core.position.set(g.p.x, 0, g.p.z)
+    reflections.visible = !low
+    reflections.position.z = 0.29 * Math.sin(t * 3)
     wetRoad.roughness = low ? 1 : 0.17
-    splash.visible = wet(g) && Math.abs(g.actual) > 0.05
+    splash.visible = wet(g) && g.kind !== 'leg' && Math.abs(g.actual) > 0.05
     splash.position.set(g.p.x, 0, g.p.z)
     splash.rotation.y = -g.yaw
     ripples.forEach((a, i) => a.scale.setScalar(9 + ((t * 4 + i * 3) % 9)))

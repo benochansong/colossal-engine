@@ -63,7 +63,7 @@ function build(scene: T.Scene, id: Foe) {
       root,
       animate: (t: number, p: number, fold: number) => {
         plates.forEach((m, i) => {
-          m.rotation.x = fold * 1.35
+          m.rotation.x = fold * 1.35 + p * 0.52
           m.rotation.y = 0.19 * Math.sin(t * 2 + i)
           m.scale.setScalar(1 + p * 0.11 * Math.sin(14 * t + i))
         })
@@ -177,6 +177,8 @@ export function enemyView(scene: T.Scene, gl: T.WebGLRenderer) {
     }
     gl.setViewport(0, 0, innerWidth, innerHeight)
   }
+  let stopped = 0,
+    prev: Game['gear'] | undefined
   function draw(g: Game, t: number) {
     for (const id of opponents) models[id].root.visible = g.foe === id
     const model = models[g.foe],
@@ -184,8 +186,14 @@ export function enemyView(scene: T.Scene, gl: T.WebGLRenderer) {
     const pose = contact(g.enemy, a.heading, g.training)
     model.root.position.set(g.enemy.x, pose.y, g.enemy.z)
     model.root.rotation.set(pose.pitch, -a.heading, pose.roll, 'YXZ')
+    if (g.armor || prev !== g.gear) stopped = t
+    prev = g.gear
+    model.root.traverse((o) => {
+      if (o instanceof T.Mesh && o.material.isMeshBasicMaterial)
+        o.visible = !!g.armor
+    })
     model.animate(
-      t,
+      g.armor ? t : stopped,
       progress(g),
       a.rest / foes[g.foe].recovery,
       g.engaged ? a.rotor : t * 1.5,

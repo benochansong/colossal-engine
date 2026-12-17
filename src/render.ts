@@ -1,3 +1,6 @@
+import { effects } from './effects.ts'
+import type { Events } from './signals.ts'
+import type { Options } from './options.ts'
 import { citadel } from './citadel.ts'
 import { greenhouse } from './rain.ts'
 import { portView } from './portView.ts'
@@ -54,6 +57,9 @@ export function renderer(canvas: HTMLCanvasElement) {
       0.89,
       new T.SphereGeometry(0.5),
     ).rotation.z = s * 0.49
+  const glass = ship.deck.children.flatMap((m) =>
+    m instanceof T.Mesh && m.material.transparent ? [m.material] : [],
+  )
   const drawCargo = cargoView(salt, ship, gl),
     layout = moduleView(ship),
     drawRuins = ruins(salt)
@@ -104,6 +110,8 @@ export function renderer(canvas: HTMLCanvasElement) {
   )
   panel.position.y = 4
   arc.add(panel)
+  panel.renderOrder = 5
+  const fx = effects(scene, arc)
   for (const y of [0.5, 7.5]) {
     const line = part(
       arc,
@@ -140,9 +148,10 @@ export function renderer(canvas: HTMLCanvasElement) {
     control: ReturnType<typeof input>,
     dt: number,
 
-    shake: boolean,
-    low = false,
+    options: Options,
+    e: Events,
   ) {
+    const { low, shake, quality, reduce } = options
     const title = g.mode === 'title',
       build = g.mode === 'build',
       v = control.view,
@@ -153,7 +162,8 @@ export function renderer(canvas: HTMLCanvasElement) {
       return
     }
     north.visible = g.north.active
-    if (g.mode === 'ending') return ending?.(gl, g.north.ending)
+    if (g.mode === 'ending')
+      return ending?.(gl, g.north.ending, g.garden, quality)
     if (north.visible) showNorth?.(g)
     salt.visible = !g.port.active && !north.visible
     port.visible = g.port.active
@@ -183,6 +193,7 @@ export function renderer(canvas: HTMLCanvasElement) {
       'YXZ',
     )
     ship.deck.rotation.set(build ? 0 : g.nod, 0, build ? 0 : g.lean)
+    for (const pane of glass) pane.roughness = build ? 1 : 0.24
     animate(g)
     collector.visible = g.garden
     drawCargo(g)
@@ -244,12 +255,17 @@ export function renderer(canvas: HTMLCanvasElement) {
         camera.setViewOffset(w, h, 0, -h * (g.engaged ? 0.08 : 0.045), w, h)
       if (north.visible) camera.setViewOffset(w, h, 0, -h * 0.085, w, h)
       if (g.training) camera.setViewOffset(w, h, 0, -h * 0.091, w, h)
-      if (shake && g.mode === 'drive')
+      if (
+        shake &&
+        !reduce &&
+        !(g.foe === 'bell' && e.left > 0 && e.left <= 0.6) &&
+        g.mode === 'drive'
+      )
         camera.rotation.z += g.flash * 0.04 * Math.sin(time * 100)
     }
 
     if (salt.visible) drawRuins(g)
-    landscape(
+    const dust = landscape(
       p,
       time,
       leg
@@ -262,8 +278,21 @@ export function renderer(canvas: HTMLCanvasElement) {
       camera,
       g.salvaged,
       g.training,
+      quality,
+      g.port.active ? 1 : g.north.active ? 2 : 0,
     )
+    const count = fx(g, e, options)
     gl.render(scene, build ? overhead : camera)
+    return (
+      count +
+      dust +
+      (g.north.active &&
+      g.north.inside &&
+      g.north.phase === 3 &&
+      g.north.count < 3
+        ? 76
+        : 0)
+    )
   }
   function marker(q: Point) {
     const v = new T.Vector3(
@@ -293,5 +322,5 @@ export function renderer(canvas: HTMLCanvasElement) {
       angle: k > 1 ? direction : Math.PI,
     }
   }
-  return { draw, marker, camera, prepare, prepareNorth }
+  return { info: gl.info, draw, marker, camera, prepare, prepareNorth }
 }

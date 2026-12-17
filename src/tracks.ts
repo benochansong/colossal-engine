@@ -93,7 +93,9 @@ export function tracks(scene: T.Scene) {
         new T.Vector3(0, 1, 0),
         new T.Vector3(-slopeX, 1, -slopeZ).normalize(),
       )
-      obj.rotateY(-g.yaw)
+      obj.rotateY(
+        -g.yaw + (g.kind === 'wheel' ? g.gear.slide - g.gear.steer * 0.08 : 0),
+      )
       obj.updateMatrix()
       marks.setMatrixAt(cursor, obj.matrix)
       cursor = (cursor + 1) % C.marks

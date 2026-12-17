@@ -247,6 +247,7 @@ export function citadel(root: T.Group) {
       part(fixed, brass, c.x + c.w, 10, c.z + z * (c.l - 2), 1, 17, 1)
     const a = group(root, c.x + c.w, 0.2, c.z)
     const floor = part(a, light, 22.5, 0, 0, 45, 0.04, c.l * 2)
+    floor.renderOrder = 9
     floor.material = new T.MeshBasicMaterial({
       color: 0x39ffd2,
       transparent: true,
@@ -302,14 +303,46 @@ export function citadel(root: T.Group) {
       )
     return { signs, outlines, beam, lamps, bulbs, padGlow }
   })
+  const guide = group(root)
+  for (const s of [-1, 1])
+    for (let i = 0; i < 9; i++)
+      part(guide, light, s * 10, 0.25, 110 + i * 6, 1, 0.25, 3)
+  for (let i = 0; i < 48; i++) {
+    const a = (i * Math.PI) / 24
+    if (Math.abs(Math.sin(a)) > 0.3)
+      part(wall, gold, 140 * Math.sin(a), 13, 140 * Math.cos(a), 1, 1.4, 1)
+  }
+  const shaft = part(
+    root,
+    light,
+    0,
+    55,
+    tower.z,
+    1,
+    1,
+    1,
+    new T.CylinderGeometry(6, 21, 110, 32, 1, true),
+  )
+  shaft.material = new T.MeshBasicMaterial({
+    transparent: true,
+    opacity: 0.13,
+    color: 0xffeed3,
+    depthWrite: false,
+  })
+  shaft.castShadow = false
   batch(fixed)
   return (g: Game) => {
     const n = g.north,
       t = g.time
     platform.position.y = -Math.max(0, 1 - t / 2) * 4
+    guide.visible = n.opening && !n.inside
     wall.rotation.y = n.angle
     train.rotation.y = n.train
-    gears.forEach((a) => (a.rotation.y = n.train * 6))
+    gears.forEach((a, i) => {
+      a.rotation.y =
+        n.train * 6 +
+        (n.count === 3 ? Math.min(3 - n.unseal, (i + 1) * 0.45) * 0.28 : 0)
+    })
     south.visible = n.inside
     locks.forEach((a, i) => (a.position.y = -21 * n.drop[i]))
     gate.position.y = n.open ? -25 : 0

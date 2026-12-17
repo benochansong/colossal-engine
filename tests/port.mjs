@@ -1,3 +1,4 @@
+import { portPilot } from './route.mjs'
 import { launch } from './launch.mjs'
 import { northernRun } from './north.mjs'
 const final = process.argv.includes('--north')
@@ -76,110 +77,7 @@ try {
           await press('Escape')
         }
         const run = async (stage) => {
-          const data = await p.evaluate(
-            async ({ route, stage }) => {
-              const { bridge } = await import('/src/port.ts')
-              const { advance, g } = simulation
-              const keys = new Set()
-              function input(...codes) {
-                for (const key of ['KeyW', 'KeyS', 'KeyD', 'KeyA', 'Space'])
-                  if (keys.has(key) !== codes.includes(key)) {
-                    if (keys.has(key)) keys.delete(key)
-                    else keys.add(key)
-                    window.dispatchEvent(
-                      new KeyboardEvent(keys.has(key) ? 'keydown' : 'keyup', {
-                        code: key,
-                      }),
-                    )
-                  }
-              }
-              const path =
-                stage === 'road'
-                  ? route === 'bridge'
-                    ? [
-                        { x: -18, z: 128 },
-                        ...Array.from({ length: 16 }, (_, i) => bridge(i * 12)),
-                      ]
-                    : [
-                        { x: 40, z: 115 },
-                        { x: 40, z: 10 },
-                      ]
-                  : stage === 'plaza'
-                    ? route === 'bridge'
-                      ? [
-                          ...Array.from({ length: 15 }, (_, i) =>
-                            bridge(192 + i * 12),
-                          ),
-                          { x: -8, z: -105 },
-                        ]
-                      : [
-                          { x: 40, z: -95 },
-                          { x: 2, z: -139 },
-                        ]
-                    : stage === 'home'
-                      ? [
-                          { x: 0, z: -310 },
-                          { x: 0, z: -445 },
-                        ]
-                      : []
-              let index = 0
-              for (let n = 0; n < 7500 && g.mode === 'drive'; n++) {
-                const q = path[index] || g.enemy
-                const d = Math.hypot(q.x - g.p.x, q.z - g.p.z)
-                if (
-                  (stage === 'fight' && !g.armor) ||
-                  (stage === 'wreck' && d < 28) ||
-                  (stage === 'road' && index === path.length - 1 && d < 5) ||
-                  (stage === 'plaza' && g.p.z < -213) ||
-                  (stage === 'warn' && g.engaged)
-                )
-                  break
-                if (
-                  (index < path.length - 1 ||
-                    (stage === 'plaza' && index < path.length)) &&
-                  d < 17
-                ) {
-                  index++
-                  continue
-                }
-                const angle = Math.atan2(q.x - g.p.x, g.p.z - q.z) - g.yaw
-                const a =
-                  Math.atan2(Math.sin(angle), Math.cos(angle)) - g.omega * 0.08
-                let turn = Math.abs(a) > 0.043 ? (a > 0 ? 'KeyD' : 'KeyA') : ''
-                let go =
-                  (Math.abs(a) < 0.55 &&
-                    g.speed <
-                      (stage === 'road' || stage === 'plaza' ? 12 : 9)) ||
-                  (g.kind === 'wheel' && g.speed < 5)
-                if (stage === 'fight' && g.p.z < -241) {
-                  const face =
-                    Math.atan2(Math.cos(g.yaw), Math.sin(g.yaw)) -
-                    g.omega * 0.07
-                  turn =
-                    Math.abs(face) > 0.05 ? (face > 0 ? 'KeyD' : 'KeyA') : ''
-                  const dest =
-                    g.ai.phase === 'warn' ? (g.port.band > 0 ? -17 : 17) : g.p.x
-                  const dx = dest - g.p.x
-                  if (Math.abs(face) > 0.18)
-                    input(turn, g.kind === 'wheel' && g.speed < 4 ? 'KeyW' : '')
-                  else if (Math.abs(dx) < 2 + g.speed ** 2 / 16) input('Space')
-                  else input(dx > 0 ? 'KeyW' : 'KeyS', turn)
-                } else input(turn, go ? 'KeyW' : '')
-                advance(1 / 60)
-              }
-              input()
-              return {
-                p: g.p,
-                mode: g.mode,
-                hp: g.hp,
-                armor: g.armor,
-                elapsed: g.port.elapsed,
-                evaded: g.port.evaded,
-                meters: g.port.meters,
-              }
-            },
-            { stage, route },
-          )
+          const data = await p.evaluate(portPilot, { stage, route })
           if (stage === 'home')
             console.log(
               kind,

@@ -1,3 +1,4 @@
+import { northPilot } from './route.mjs'
 import assert from 'node:assert/strict'
 export async function northernRun(p, kind) {
   const press = (k) => p.keyboard.press(k),
@@ -44,47 +45,7 @@ export async function northernRun(p, kind) {
   )
   assert.equal(begin.north.active, true)
   const move = async (x, z, gate = false) => {
-    const result = await p.evaluate(
-      ({ x, z, gate }) => {
-        const { g, advance } = simulation
-        const keys = new Set()
-        function input(...on) {
-          for (const key of ['KeyW', 'KeyD', 'KeyA', 'Space'])
-            if (keys.has(key) !== on.includes(key)) {
-              if (keys.has(key)) keys.delete(key)
-              else keys.add(key)
-              window.dispatchEvent(
-                new KeyboardEvent(keys.has(key) ? 'keydown' : 'keyup', {
-                  code: key,
-                }),
-              )
-            }
-        }
-        let stopped = 0
-        for (let j = 0; j < 1800 && g.mode === 'drive'; j++) {
-          const a = Math.atan2(x - g.p.x, g.p.z - z) - g.yaw
-          const err = Math.atan2(Math.sin(a), Math.cos(a)) - g.omega * 0.08
-          const d = Math.hypot(g.p.x - x, g.p.z - z)
-          if (d < 2 + (g.speed * g.speed) / (g.kind === 'leg' ? 64 : 16)) {
-            input('Space')
-            if (Math.abs(g.speed) < 0.05) break
-          } else
-            input(
-              (Math.abs(err) < 0.42 && g.speed < 10) ||
-                (g.kind === 'wheel' && g.speed < 5)
-                ? 'KeyW'
-                : '',
-              Math.abs(err) > 0.04 ? (err > 0 ? 'KeyD' : 'KeyA') : '',
-            )
-          advance(1 / 60)
-          if (gate && !g.north.opening && !g.north.inside && !g.speed)
-            stopped += 1 / 60
-        }
-        input()
-        return { p: g.p, hp: g.hp, t: g.time, stopped, mode: g.mode }
-      },
-      { x, z, gate },
-    )
+    const result = await p.evaluate(northPilot, { x, z, gate })
     assert.ok(
       result.mode === 'ending' ||
         Math.hypot(x - result.p.x, z - result.p.z) < 8,

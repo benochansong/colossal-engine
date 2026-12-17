@@ -28,6 +28,7 @@ function label(id: string, value: string) {
   const e = el(id)
   if (e.textContent !== value) e.textContent = value
 }
+import { defaults, settings } from './options.ts'
 export function ui(
   g: Game,
   start: (practice?: boolean, training?: boolean) => void,
@@ -36,7 +37,8 @@ export function ui(
   prepare: () => void,
   prepareNorth: () => void,
 ) {
-  const prefs = { shake: true, sound: true, low: false, garden: false }
+  const prefs = defaults()
+  settings(prefs)
   el('ascend').onclick = () => {
     try {
       if (ascend(g, prepareNorth)) reset()
@@ -49,7 +51,10 @@ export function ui(
     if (retryNorth(g)) reset()
   }
   el('skip').onclick = () => finish(g)
-  el('quality').onclick = () => (prefs.low = !prefs.low)
+  el('quality').onclick = () => {
+    prefs.low = !prefs.low
+    prefs.quality = prefs.low ? 0 : 1
+  }
   el('nextRegion').onclick = () => {
     try {
       if (enter(g, el('stats').textContent || '', prepare)) reset()
@@ -146,7 +151,7 @@ export function ui(
         'rainTitle',
         n.ending < 4
           ? '통행료 징수 종료'
-          : n.ending < 6
+          : n.ending < 7
             ? ''
             : '첫 비가 내렸다',
       )

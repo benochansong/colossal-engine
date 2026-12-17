@@ -22,6 +22,7 @@ export function damageView(parent: T.Group) {
     27,
   )
   smoke.frustumCulled = scars.frustumCulled = false
+  smoke.renderOrder = 4
   parent.add(smoke, scars)
   const node = new T.Object3D()
   function stamp(mesh: T.InstancedMesh) {
