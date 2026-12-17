@@ -2,6 +2,12 @@ export const C = {
   rows: 3,
   columns: 3,
   practiceScrap: 90,
+  practiceCircuits: 1,
+  craneRange: 24,
+  craneTime: 0.5,
+  droneTime: 2,
+  droneCost: 5,
+  haulTime: 0.7,
   generatorCost: 25,
   turretCost: 20,
   start: { x: 0, z: 220 },
@@ -75,7 +81,7 @@ export const piers = [28, 58].map((x) => ({ x, z: 165, w: 2, l: 17.5, h: 22 }))
 export const obstacles = [
   { x: 0, z: -225, r: 10, kind: 'tower' },
   ...[
-    [-70, 115],
+    [-78, 160],
     [80, 100],
     [-62, -95],
     [96, 155],
@@ -83,7 +89,7 @@ export const obstacles = [
     [142, -131],
   ].map(([x, z]) => ({ x, z, r: 8, kind: 'bus' })),
   ...[
-    [-28, 60],
+    [-38, 8],
     [29, -155],
     [-34, -190],
     [-98, 8],
@@ -94,9 +100,9 @@ export const obstacles = [
     z: ((i * 137) % 560) - 280,
     r: 5 + (i % 10),
     kind: 'rock',
-  })),
+  })).filter((o) => !(o.x < -80 && o.x > -155 && o.z > 10 && o.z < 155)),
   ...[
-    [-64, 52],
+    [-68, -5],
     [86, -181],
     [-48, -147],
   ].map(([x, z]) => ({ x, z, r: 10, kind: 'rock' })),

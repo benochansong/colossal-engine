@@ -1,3 +1,4 @@
+import { manual, equipment } from './salvage.ts'
 import { manage } from './power.ts'
 import { drive, moveEnemy } from './motion.ts'
 import { C, distance, type Point } from './config.ts'
@@ -38,16 +39,7 @@ export function action(g: Game, key: string) {
   if (g.mode !== 'drive') return
 
   if (key === 'KeyR') repair(g)
-  if (key === 'KeyE') {
-    if (!g.salvaged && distance(g.p, C.yard) <= C.yardRange) {
-      g.salvaged = true
-      g.scrap += C.scrap
-      tell(g, '고철 +30 · B로 방어막 조립', 'collect')
-    } else if (!g.armor && !g.drive && distance(g.p, g.enemy) <= C.lootRange) {
-      g.drive = true
-      tell(g, '보조 구동기 장착 · 최고 속도 13 m/s', 'collect')
-    } else tell(g, '회수할 물자가 없습니다')
-  }
+  if (key === 'KeyE') manual(g)
 }
 export function tick(g: Game, keys: Set<string>, dt: number) {
   if (g.mode !== 'drive') return
@@ -56,6 +48,9 @@ export function tick(g: Game, keys: Set<string>, dt: number) {
   g.flash = Math.max(0, g.flash - dt)
   g.pulse = Math.max(0, g.pulse - dt)
   drive(g, keys, dt)
+  const wasReduced = g.bus.reduced > 0
+  g.rewardTime -= dt
   combat(g, dt, moveEnemy)
+  equipment(g, dt, wasReduced)
   if (g.drive && distance(g.p, C.tower) <= C.finish) g.mode = 'won'
 }

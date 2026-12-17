@@ -1,3 +1,4 @@
+import { rig, animateRig } from './equipmentView.ts'
 import { C } from './config.ts'
 import * as T from 'three'
 import { direction, proposal, type Kind } from './deck.ts'
@@ -18,16 +19,17 @@ export function moduleView(ship: ReturnType<typeof fortress>) {
   const gray = new T.MeshStandardMaterial({ color: 0x73818a })
   const saved = new WeakMap<T.Mesh, T.Material>()
   const pools = new Map<string, T.Group[]>()
-  const kinds = ['turret', 'generator', 'shield'] as const
-  for (const k of kinds) pools.set(k, [ship[k]])
+  const templates = { ...ship, ...rig(ship.deck) }
+  const kinds = ['turret', 'generator', 'shield', 'crane', 'drone'] as const
+  for (const k of kinds) pools.set(k, [templates[k]])
   function acquire(kind: Exclude<Kind, 'core'>, ghost: boolean) {
     const key = kind + (ghost ? 'Ghost' : '')
     const pool = pools.get(key) || []
     let model = pool.find((m) => !m.visible)
     if (!model) {
-      model = ship[kind].clone()
+      model = templates[kind].clone()
       model.children.forEach((m, i) => {
-        const original = ship[kind].children[i]
+        const original = templates[kind].children[i]
         if (
           m instanceof T.Mesh &&
           original instanceof T.Mesh &&
@@ -78,7 +80,14 @@ export function moduleView(ship: ReturnType<typeof fortress>) {
       .setHex(0xffaa19)
       .multiplyScalar(0.64 + 0.36 * Math.cos(phase * 4))
     for (const p of deck) {
-      const model = place(p.kind, p.cell, p.cell === e?.op?.from, g.practice)
+      const model = place(
+        p.kind,
+        p.cell,
+        p.cell === e?.op?.from,
+        g.practice ||
+          deck.length > 4 ||
+          deck.some((i) => i.paid && i.kind !== 'shield'),
+      )
       if (!model || p.cell === e?.op?.from) continue
       if (p.kind === 'generator') {
         const output = e
@@ -90,6 +99,7 @@ export function moduleView(ship: ReturnType<typeof fortress>) {
       } else {
         const on =
           e || grid.consumers.some((c) => c.id === p.id && c.status === '가동')
+        if (p.kind === 'drone' || p.kind === 'crane') animateRig(g, model, !!on)
         if (!on && p.kind === 'shield') {
           outline.position.copy(model.position)
           outline.position.y += 1

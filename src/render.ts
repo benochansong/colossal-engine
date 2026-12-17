@@ -1,3 +1,4 @@
+import { ruins } from './equipmentView.ts'
 import { online } from './power.ts'
 import { tracks } from './tracks.ts'
 import { follow } from './camera.ts'
@@ -18,7 +19,8 @@ export function renderer(canvas: HTMLCanvasElement) {
   const landscape = world(scene),
     ship = fortress(scene),
     enemy = fortress(scene, true)
-  const layout = moduleView(ship)
+  const layout = moduleView(ship),
+    drawRuins = ruins(scene)
   const overhead = new T.OrthographicCamera(-1, 1, 1, -1, 0.1, 180)
   const wave = ring(scene, -0xff612b, 1, 1, 0.014)
   const arc = group(ship.root)
@@ -159,6 +161,7 @@ export function renderer(canvas: HTMLCanvasElement) {
         camera.rotation.z += g.flash * 0.04 * Math.sin(time * 100)
     }
 
+    drawRuins(g)
     landscape(
       p,
       time,

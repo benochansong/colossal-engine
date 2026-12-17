@@ -20,7 +20,7 @@ const button = (id: string) => el(id) as HTMLButtonElement
 const label = (id: string, value: string) => {
   if (el(id).textContent !== value) el(id).textContent = value
 }
-const types = ['shield', 'generator', 'turret'] as const
+const types = ['shield', 'generator', 'turret', 'crane', 'drone'] as const
 export function editorUI(g: Game) {
   el('editAgain').onclick = () => openDeck(g)
   el('cancel').onclick = () => cancel(g)
@@ -43,6 +43,7 @@ export function editorUI(g: Game) {
       def.name +
       '</b><span>고철 ' +
       def.cost +
+      (def.circuits ? ' · 회로 ' + def.circuits : '') +
       '　 ·　 ' +
       (def.use ? '소비 ' + def.use : '공급 ' + def.supply) +
       '</span>'
@@ -75,7 +76,7 @@ export function editorUI(g: Game) {
   }
   return () => {
     if (!g.editor) {
-      label('summary', '고철 ' + g.scrap)
+      label('summary', '고철 ' + g.scrap + '　회로 ' + g.circuits)
       return
     }
     const e = g.editor,
@@ -97,7 +98,7 @@ export function editorUI(g: Game) {
     el('restore').hidden = !e.free
     button('restore').disabled = same(e.draft, initial())
     for (const kind of types) {
-      el(kind).hidden = !e.free && kind !== 'shield'
+      el(kind).hidden = !e.free && kind === 'turret'
       el(kind).classList.toggle('active', e.op?.kind === kind && !e.op.from)
     }
     for (const cell of cells) {
@@ -134,7 +135,12 @@ export function editorUI(g: Game) {
     button('move').disabled =
       !!selected && (selected.kind === 'core' || (!selected.paid && !e.free))
     button('remove').disabled = !selected?.paid
-    label('remove', '철거　+' + (selected?.paid || 0))
+    label(
+      'remove',
+      '철거　+' +
+        (selected?.paid || 0) +
+        (selected?.paidCircuits ? ' · 회로 +1' : ''),
+    )
     label(
       'selection',
       selected
@@ -155,13 +161,30 @@ export function editorUI(g: Game) {
           ? e.free
             ? '기본 부품 · 이동만 가능'
             : '첫 출격 기본 부품은 고정입니다'
-          : '철거 시 고철 ' + selected.paid + ' 환급'
-      : e.op?.kind === 'shield'
-        ? 'A2 좌현　 /　C2 우현　 ·　 보호각 120°'
-        : e.op
-          ? '목적 칸을 선택하세요'
-          : 'Esc로 선택 해제 또는 취소'
-    label('reason', hover?.reason || e.message || hint)
+          : '철거 시 고철 ' +
+            selected.paid +
+            (selected.paidCircuits ? ' · 회로 +1' : '') +
+            ' 환급'
+      : e.op && !e.op.from && e.op.kind === 'drone'
+        ? '출력 저하 2초 후 고철 5로 복구 · 회로는 폐변전소에서 회수'
+        : e.op && !e.op.from && e.op.kind === 'crane'
+          ? '24m 이내 소형 잔해 자동 회수'
+          : e.op?.kind === 'shield'
+            ? 'A2 좌현　 /　C2 우현　 ·　 보호각 120°'
+            : e.op
+              ? '목적 칸을 선택하세요'
+              : 'Esc로 선택 해제 또는 취소'
+    const why = hover?.reason || e.message
+    const fix = !why
+      ? ''
+      : e.free
+        ? ' · 다른 부품을 조정하세요'
+        : why.includes('회로')
+          ? ' · 폐변전소에서 회수'
+          : why.includes('고철')
+            ? ' · 폐압연기와 잔해에서 회수'
+            : ''
+    label('reason', why ? why + fix : hint)
     label(
       'cost',
       '현재 고철 ' +
@@ -169,7 +192,11 @@ export function editorUI(g: Game) {
         ' → ' +
         (hover ? '예상 ' : '적용 후 ') +
         info.scrap +
-        '　　전력 ' +
+        '　회로 ' +
+        e.circuits +
+        ' → ' +
+        info.circuits +
+        '　전력 ' +
         before.use +
         '/' +
         before.supply +

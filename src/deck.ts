@@ -1,12 +1,38 @@
 import { C } from './config.ts'
 export const parts = {
-  core: { name: '온실 코어', cost: 0, use: 0, supply: 0 },
-  shield: { name: '측면 방어막', cost: C.cost, use: C.shield, supply: 0 },
-  generator: { name: '발전기', cost: C.generatorCost, use: 0, supply: C.power },
-  turret: { name: '자동 포탑', cost: C.turretCost, use: C.turret, supply: 0 },
+  crane: { name: '회수 크레인', cost: 15, circuits: 0, use: 1, supply: 0 },
+  drone: { name: '정비 드론', cost: 25, circuits: 1, use: 2, supply: 0 },
+  core: { circuits: 0, name: '온실 코어', cost: 0, use: 0, supply: 0 },
+  shield: {
+    circuits: 0,
+    name: '측면 방어막',
+    cost: C.cost,
+    use: C.shield,
+    supply: 0,
+  },
+  generator: {
+    circuits: 0,
+    name: '발전기',
+    cost: C.generatorCost,
+    use: 0,
+    supply: C.power,
+  },
+  turret: {
+    circuits: 0,
+    name: '자동 포탑',
+    cost: C.turretCost,
+    use: C.turret,
+    supply: 0,
+  },
 }
 export type Kind = keyof typeof parts
-export type Item = { id: string; kind: Kind; cell: string; paid: number }
+export type Item = {
+  id: string
+  kind: Kind
+  cell: string
+  paid: number
+  paidCircuits?: number
+}
 export type Deck = Item[]
 export const cells = Array.from(
   { length: C.rows * C.columns },
@@ -42,7 +68,15 @@ export function allocate(deck: Deck, settings = defaults()) {
     .map((p) => ({ ...p, output: outputs[p.id] ?? parts[p.kind].supply }))
   const supply = generators.reduce((sum, p) => sum + p.output, 0)
   const rank = (p: Item) =>
-    p.kind === 'shield' ? (attack ? 2 : 0) : (p.paid ? 1 : 0) + (attack ? 0 : 1)
+    p.kind === 'drone'
+      ? 3
+      : p.kind === 'crane'
+        ? 4
+        : p.kind === 'shield'
+          ? attack
+            ? 2
+            : 0
+          : (p.paid ? 1 : 0) + (attack ? 0 : 1)
   const order = (p: Item) => Number(p.id.split('-')[1]) || 0
   let used = 0,
     demand = 0
@@ -75,12 +109,18 @@ export function allocate(deck: Deck, settings = defaults()) {
 }
 export function totals(deck: Deck) {
   const { supply, demand } = allocate(deck)
-  return { supply, use: demand, paid: deck.reduce((sum, p) => sum + p.paid, 0) }
+  return {
+    supply,
+    use: demand,
+    circuits: deck.reduce((sum, p) => sum + (p.paidCircuits ?? 0), 0),
+    paid: deck.reduce((sum, p) => sum + p.paid, 0),
+  }
 }
 export type Operation = { kind: Kind; from?: string }
 export type Editor = {
   free: boolean
   base: Deck
+  circuits: number
   balance: number
   draft: Deck
   resetAt?: number
@@ -91,11 +131,17 @@ export type Editor = {
   message: string
   dialog?: 'reset' | 'discard'
 }
-export function begin(base: Deck, balance: number, free: boolean): Editor {
+export function begin(
+  base: Deck,
+  balance: number,
+  free: boolean,
+  circuits = 0,
+): Editor {
   return {
     base: structuredClone(base),
     draft: structuredClone(base),
     balance,
+    circuits,
     free,
     history: [],
     message: '',
@@ -111,15 +157,18 @@ export function same(a: Deck, b: Deck) {
           q.id === p.id &&
           p.cell === q.cell &&
           p.kind === q.kind &&
-          p.paid === q.paid,
+          p.paid === q.paid &&
+          p.paidCircuits === q.paidCircuits,
       ),
     )
   )
 }
 export function evaluate(e: Editor, deck = e.draft) {
-  const { use, supply, paid } = totals(deck)
+  const { use, supply, paid, circuits: spent } = totals(deck)
   // The difference of paid totals cancels every retained item, including moves.
-  const scrap = e.balance + totals(e.base).paid - paid
+  const base = totals(e.base),
+    scrap = e.balance + base.paid - paid,
+    circuits = e.circuits + base.circuits - spent
   let reason = ''
   const ids = new Set<string>(),
     occupied = new Set<string>()
@@ -136,6 +185,8 @@ export function evaluate(e: Editor, deck = e.draft) {
     if (
       ids.has(p.id) ||
       !p.id ||
+      (p.paidCircuits ?? 0) !==
+        (old ? (old.paidCircuits ?? 0) : parts[p.kind].circuits) ||
       (old
         ? old.kind !== p.kind || old.paid !== p.paid
         : !p.paid || p.paid !== parts[p.kind].cost)
@@ -143,9 +194,15 @@ export function evaluate(e: Editor, deck = e.draft) {
       reason = '부품 소유 정보를 확인하세요'
       break
     }
-    if (!old && !e.free && p.kind !== 'shield') {
-      reason = '첫 출격에서는 방어막만 설치할 수 있습니다'
-      break
+    if (!e.free && p.paid && p.kind !== 'shield') {
+      if (p.kind === 'turret') {
+        reason = '추가 포탑은 자유 설계 전용입니다'
+        break
+      }
+      if (!['A1', 'A3', 'C1', 'C3'].includes(p.cell)) {
+        reason = '보조 장비는 모서리 칸에 설치하세요'
+        break
+      }
     }
     if (p.kind === 'shield' && !['A2', 'C2'].includes(p.cell)) {
       reason = '방어막은 A2 또는 C2에만 설치할 수 있습니다'
@@ -168,9 +225,31 @@ export function evaluate(e: Editor, deck = e.draft) {
   }
   if (deck.filter((p) => p.kind === 'shield').length > 1)
     reason = '방어막은 한 개만 설치할 수 있습니다'
-  if (!reason && scrap < 0) reason = '고철 ' + -scrap + ' 부족'
-  if (!reason && use > supply) reason = '전력 ' + (use - supply) + ' 부족'
-  return { deck, scrap, use, supply, reason }
+  for (const kind of ['generator', 'drone', 'crane'] as const) {
+    if (kind === 'generator' && e.free) continue
+    if (deck.filter((p) => p.kind === kind && p.paid).length > 1)
+      reason = parts[kind].name + ' 추가는 한 개까지 가능합니다'
+  }
+  const reserve = !e.free && !direction(deck) && deck.some((p) => p.paid)
+  const need = (reserve ? parts.shield.cost : 0) - scrap
+  const overload = use + (reserve ? parts.shield.use : 0) - supply
+  if (!reason) {
+    const missing = []
+    if (need > 0)
+      missing.push(
+        '고철 ' + need + ' 부족' + (reserve ? ' (방어막 20 예약)' : ''),
+      )
+    if (circuits < 0) missing.push('회로 ' + -circuits + ' 부족')
+    if (overload > 0)
+      missing.push(
+        '전력 ' +
+          overload +
+          ' 부족' +
+          (!e.free ? ' · 추가 발전기를 먼저 설치하세요' : ''),
+      )
+    reason = missing.join(' · ')
+  }
+  return { deck, scrap, circuits, use, supply, reason }
 }
 export function proposal(e: Editor, cell: string) {
   const op = e.op
@@ -199,7 +278,13 @@ export function proposal(e: Editor, cell: string) {
     )
   return evaluate(e, [
     ...e.draft,
-    { id: 'extra-' + seq, cell, kind: op.kind, paid: parts[op.kind].cost },
+    {
+      id: 'extra-' + seq,
+      cell,
+      kind: op.kind,
+      paid: parts[op.kind].cost,
+      paidCircuits: parts[op.kind].circuits,
+    },
   ])
 }
 export function clear(e: Editor) {

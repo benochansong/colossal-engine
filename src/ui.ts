@@ -1,5 +1,6 @@
 import { powerUI } from './powerUI.ts'
 import { online } from './power.ts'
+import { nearest } from './salvage.ts'
 import { C, distance, type Point } from './config.ts'
 import { sideName, fighting, type Game, fresh } from './state.ts'
 import { target } from './mission.ts'
@@ -63,6 +64,19 @@ export function ui(
             '회　 /　흡수량 ' +
             g.blocks * (C.hit - C.blocked),
           '수리　' + g.repairs + '회',
+          '수동 회수　고철 ' +
+            g.manual +
+            ' · 회로 ' +
+            g.foundCircuits +
+            '　 /　자동 회수　고철 ' +
+            g.auto,
+          '제작　' + (g.crafted.join(' · ') || '없음'),
+          '드론 복구　' +
+            g.restores +
+            '회　 /　잔여 고철 ' +
+            g.scrap +
+            ' · 회로 ' +
+            g.circuits,
           '회수 부품　' + (g.drive ? '보조 구동기' : '없음'),
         ].join('\n'),
       )
@@ -74,7 +88,44 @@ export function ui(
     label('hp', Math.ceil(g.hp) + ' / ' + C.hp)
     ;(el('core') as HTMLMeterElement).value = g.hp
     label('task', name)
-    label('scrap', '고철　' + g.scrap)
+    label('scrap', '고철 ' + g.scrap + '　회로 ' + g.circuits)
+    const route = el('route'),
+      site = nearest(g, 'guide')
+    route.hidden = !site || g.engaged || g.bus.panel
+    if (site && !route.hidden) {
+      const at = marker(site),
+        dist = Math.ceil(distance(g.p, site))
+      const x = Math.max(13, Math.min(87, at.left)),
+        y = Math.max(35, Math.min(70, at.top))
+      route.style.left = x + '%'
+      route.style.top =
+        (r &&
+        Math.abs(x - marker(q).left) < 16 &&
+        Math.abs(y - marker(q).top) < 12
+          ? y + 10
+          : y) + '%'
+      const arrow = ['↑', '↗', '→', '↘', '↓', '↙', '←', '↖'][
+        (Math.round((at.angle * 4) / Math.PI) + 8) % 8
+      ]
+      label(
+        'route',
+        arrow +
+          ' 선택 · ' +
+          site.name +
+          ' ' +
+          dist +
+          'm' +
+          (g.craneTarget
+            ? ' · 자동 ' + Math.round((100 * g.craneClock) / C.craneTime) + '%'
+            : ''),
+      )
+    }
+    el('reward').hidden =
+      g.rewardTime <= 0 ||
+      g.notice > 0 ||
+      g.bus.panel ||
+      (fight && g.wave <= C.warning)
+    label('reward', g.reward)
     el('enemy').hidden = !fight
     label(
       'enemy',
@@ -151,7 +202,8 @@ export function ui(
       'A D 선회',
       'Space 제동',
     ]
-    if (d <= r && (!g.salvaged || (!g.armor && !g.drive))) hints.push('E 회수')
+    const interact = nearest(g, 'manual')
+    if (interact) hints.push('E ' + interact.name + ' 회수')
     if (!g.engaged && g.salvaged) hints.push('B 조립')
     if (!g.salvaged) hints.push('우클릭 시점 · 휠 줌')
     if (fight && g.hp < C.hp && g.scrap >= C.repairCost && !g.repair)

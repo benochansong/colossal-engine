@@ -17,7 +17,7 @@ export function createPower(deck: Deck) {
     tone: '',
   }
 }
-export function online(g: Game, kind: 'turret' | 'shield') {
+export function online(g: Game, kind: 'turret' | 'shield' | 'crane' | 'drone') {
   return g.bus.grid.consumers.some(
     (c) => c.kind === kind && c.status === '가동',
   )
@@ -48,6 +48,11 @@ function refresh(g: Game, settings: Settings) {
     prev = b.grid
   b.settings = settings
   b.grid = allocate(g.deck, settings)
+  if (!online(g, 'crane')) {
+    g.craneTarget = ''
+    g.craneClock = 0
+  }
+  if (!online(g, 'drone')) g.droneClock = 0
   const diff = changes(prev, b.grid)
   const gen = b.grid.generators.filter((a) =>
     prev.generators.some((z) => a.id === z.id && z.output !== a.output),

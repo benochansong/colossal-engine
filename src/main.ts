@@ -38,6 +38,7 @@ function boot() {
       if (practice) {
         g.practice = true
         g.scrap = C.practiceScrap
+        g.circuits = C.practiceCircuits
         openDeck(g)
       }
       control.reset()

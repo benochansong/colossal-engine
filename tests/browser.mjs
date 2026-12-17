@@ -36,7 +36,7 @@ try {
   }
   async function steer(target, offset = 0) {
     const g = await read(),
-      q = g[target] || { x: 0, z: -225 }
+      q = typeof target === 'object' ? target : g[target] || { x: 0, z: -225 }
     const diff = Math.atan2(q.x - g.p.x, g.p.z - q.z) - offset - g.yaw
     const angle = Math.atan2(Math.sin(diff), Math.cos(diff))
     await hold(
@@ -47,7 +47,7 @@ try {
   async function approach(target, range) {
     for (let i = 0; i < 12; i++) {
       const g = await read(),
-        q = g[target] || { x: 0, z: -225 }
+        q = typeof target === 'object' ? target : g[target] || { x: 0, z: -225 }
       const d = Math.hypot(q.x - g.p.x, q.z - g.p.z)
       if (d <= range || g.mode === 'won') return
       await steer(target)
@@ -229,6 +229,158 @@ try {
       width,
       'mound, passage, occlusion, orbit return, zoom, visibility reset',
     )
+  }
+  for (const width of [1280, 1920]) {
+    await p.setViewportSize({ width, height: (width * 9) / 16 })
+    await p.reload()
+    await p.waitForFunction(() => window.simulation)
+    const click = (id) => p.click('#' + id)
+    const capture = async (name) => {
+      await p.evaluate(
+        () =>
+          new Promise((resolve) =>
+            requestAnimationFrame(() =>
+              requestAnimationFrame(() => resolve(true)),
+            ),
+          ),
+      )
+      await p.screenshot({ path: 'dist/' + name + width + '.jpg', quality: 90 })
+    }
+    const travel = async (x, z) => {
+      const g = await read()
+      await steer({ x, z })
+      await wait(0.2)
+      const d = Math.hypot(x - g.p.x, z - g.p.z)
+      if (x === -100 && (await read()).deck.some((i) => i.kind === 'crane')) {
+        await p.keyboard.down('w')
+        await wait(d / 10 + 1 - 1.55)
+        const frozen = await p.evaluate(() => {
+          const g = simulation.g
+          Object.defineProperty(document, 'hidden', {
+            configurable: true,
+            value: true,
+          })
+          const progress = g.craneClock
+          simulation.advance(3)
+          delete document.hidden
+          return [progress, g.craneClock]
+        })
+        assert.equal(frozen[0], frozen[1])
+        assert.ok(frozen[0] > 0 && frozen[0] < 0.5)
+        await wait(1.55)
+        await p.keyboard.up('w')
+      } else await hold('w', d / 10 + 1)
+      await hold('Space', 1.4)
+      const next = await read()
+      assert.ok(
+        Math.hypot(x - next.p.x, z - next.p.z) < 8,
+        JSON.stringify(next.p),
+      )
+      assert.equal(next.engaged, false)
+    }
+    for (const both of [true, false]) {
+      await click(both ? 'start' : 'restart')
+      const start = await read()
+      assert.deepEqual(
+        [
+          start.auto,
+          start.restores,
+          start.circuits,
+          start.collected.length,
+          start.crafted.length,
+          start.haul,
+        ],
+        [0, 0, 0, 0, 0, 0],
+      )
+      await travel(0, 120)
+      await press('e')
+      await press('b')
+      await click('A2')
+      await click('install')
+      await travel(-65, 120)
+      await press('e')
+      if (both) await capture('factory')
+      await travel(-115, 85)
+      await press('e')
+      await press('b')
+      await click('generator')
+      await click('A3')
+      if (both) {
+        await click('crane')
+        await click('C1')
+      } else {
+        await click('drone')
+        await click('C3')
+      }
+      await click('install')
+      for (const [x, z] of [
+        [-100, 45],
+        [-63, 45],
+        [-26, 65],
+      ])
+        await travel(x, z)
+      if (both) {
+        assert.equal((await read()).auto, 15)
+        await press('b')
+        await click('drone')
+        await click('C3')
+        await capture('craft')
+        assert.ok(
+          await p
+            .locator('#build section')
+            .evaluate((e) => e.scrollHeight <= e.clientHeight),
+        )
+        await click('install')
+      }
+      const ready = await read()
+      assert.deepEqual(
+        [
+          ready.scrap,
+          ready.circuits,
+          ready.bus.grid.used,
+          ready.bus.grid.supply,
+        ],
+        [5, 0, both ? 9 : 8, 12],
+      )
+      await approach('enemy', 74)
+      let sawFault = false
+      for (let n = 0; n < 55; n++) {
+        const g = await read()
+        if (!g.armor || g.mode === 'lost') break
+        await steer('enemy', -Math.PI / 2)
+        if (!both && g.hp < 100 && !g.repairs) await press('r')
+        await wait(0.85)
+        const live = await read()
+        if (!sawFault && live.bus.reduced) {
+          sawFault = true
+          assert.equal(live.bus.grid.supply, 9)
+          if (both) await press('p')
+          await capture(both ? 'drone' : 'insufficient')
+          if (both) await press('p')
+        }
+      }
+      const after = await read()
+      assert.ok(sawFault)
+      assert.deepEqual(
+        [after.armor, after.restores, after.scrap, after.repairs],
+        [0, both ? 1 : 0, 0, both ? 0 : 1],
+      )
+      await approach('enemy', 30)
+      await press('e')
+      await hold('s', 3)
+      await hold('Space', 1)
+      await approach('tower', 25)
+      assert.equal((await read()).mode, 'won')
+      if (both) await capture('return')
+      console.log(
+        width,
+        both ? 'combined' : 'repair first',
+        after.manual,
+        after.auto,
+        after.restores,
+        'return OK',
+      )
+    }
   }
   assert.deepEqual(errors, [])
 } finally {

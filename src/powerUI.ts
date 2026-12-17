@@ -1,3 +1,4 @@
+import { online } from './power.ts'
 import { parts } from './deck.ts'
 import { manage, forecast, type Grid } from './power.ts'
 import { C } from './config.ts'
@@ -154,14 +155,28 @@ export function powerUI(g: Game) {
         ? '⚠ 발전기 이상 · ' +
             b.warning.toFixed(1) +
             '초 뒤 출력 ' +
-            parts.generator.supply +
+            t.supply +
             ' → ' +
-            C.reduced +
-            (b.prediction ? '\n' + b.prediction + ' 예정' : '')
+            (t.supply - parts.generator.supply + C.reduced) +
+            (b.prediction
+              ? '\n' + b.prediction + ' 예정'
+              : t.generators.length > 1
+                ? '\n보조 발전기 가동 중 · 정지 예정 없음'
+                : '')
         : b.reduced
           ? '⚡ 출력 저하 · 복구까지 ' +
             b.reduced.toFixed(1) +
             '초' +
+            (online(g, 'drone')
+              ? '\n자동 정비 · ' +
+                (g.scrap < C.droneCost
+                  ? '고철 ' + C.droneCost + ' 부족'
+                  : '고철 ' +
+                    C.droneCost +
+                    '로 발전기 조기 복구 · ' +
+                    (C.droneTime - g.droneClock).toFixed(1) +
+                    '초')
+              : '') +
             (waiting ? '\n' + waiting + ' 대기 · Q 우선순위 전환' : '')
           : '',
     )

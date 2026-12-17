@@ -594,3 +594,46 @@ button:disabled {
   max-width: 24vw;
   color: var(--aqua);
 }
+#route,
+#reward {
+  background: #15313be8;
+  padding: 0.55em 0.9em;
+  font-weight: 750;
+  white-space: pre-line;
+  line-height: 1.65;
+}
+#route {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  font-size: 0.9em;
+  color: #ffe5ac;
+  border-left: 3px solid var(--gold);
+  white-space: nowrap;
+}
+#reward {
+  bottom: 13vh;
+  color: var(--aqua);
+  max-width: 70vw;
+}
+#cards button {
+  padding: 0.57em 0.78em;
+  margin-top: 0.4em;
+}
+#build section {
+  width: 36%;
+  right: 3%;
+  padding: 1.1em 1.4em;
+  line-height: 1.4;
+}
+#selection {
+  margin-top: 0.6em;
+}
+#cost {
+  font-size: 0.91em;
+}
+#end section {
+  max-width: 90vw;
+}
+#stats {
+  line-height: 1.75;
+}
